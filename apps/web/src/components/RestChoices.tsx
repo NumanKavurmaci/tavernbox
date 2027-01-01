@@ -1,4 +1,4 @@
-import { CharacterBuildSchema } from '@dnd/shared';
+import { CharacterBuildSchema, classesOf } from '@dnd/shared';
 import { Suspense, lazy, useState } from 'react';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
@@ -34,7 +34,8 @@ export function RestChoices({ member, serverUrl, onChoose }: { member: PartyMemb
         <p>{choice.title}</p>
         <div className="turn-buttons" lang="en">
           {choice.options.map((option) => {
-            const current = member.progress?.build[field] === option;
+            // The class it belongs to has it.
+            const current = member.progress !== undefined && classesOf(member.progress.build).some((part) => part[field] === option);
             return (
               <button
                 key={option}
@@ -107,7 +108,7 @@ function Masteries({ field, member, serverUrl, onChoose }: { field: keyof typeof
             <button type="button" className="ghost small" onClick={() => setOpen(true)}>
               {MASTERED[field].pick}
             </button>
-            <button type="button" className="ghost small" onClick={() => choose([...(member.progress?.build[field] ?? [])])}>
+            <button type="button" className="ghost small" onClick={() => choose(member.progress ? classesOf(member.progress.build).flatMap((part) => part[field] ?? []) : [])}>
               {t('Aynı kalsın')}
             </button>
           </div>

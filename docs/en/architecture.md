@@ -66,6 +66,13 @@ answer the way it waits for a die. A table can also let friends whose turns foll
 in any order (`sharedTurns`, off by default); a turn somebody steps into goes on where it stopped.
 The Ready action is there when the table asks for it (`readyAction`, off by default, `combat/ready.ts`).
 
+**Several classes** are a table setting too (`multiclass`, on by default). The first class of a character is in the fields of
+`CharacterBuild` itself and the later ones are in `classes`; `level` is the total, so the saves of characters with one class
+stay as they were. Where the engine needs the level, the subclass or the spells of a class it asks `class-parts.ts`
+(`classesOf`, `levelIn`, `hasSubclass`) and not `build.classId`. What a class asks for, the shared spell slots and the
+proficiencies a later class gives are in `multiclass.ts`. With the setting off no new class is taken up, and those who have
+several go on in them.
+
 **Spell components** are a table setting (`spellComponents`, off by default). Without it a spell with a priced component
 takes its price from the purse, and nothing else is asked for. With it a spell with a Material component needs a
 Spellcasting Focus or a Component Pouch in the pack, and a component with a price has to be there as an item: gold does not

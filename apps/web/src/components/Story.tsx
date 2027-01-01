@@ -7,7 +7,7 @@ import { namedAt, readerOf, type Reader, type WordKind } from '../keywords.ts';
 import { taleOf, type Tale } from '../battle/voices.ts';
 import { foughtAt, LINE_ICONS, logLines, type Someone } from '../logLines.ts';
 import { checkMath, checkTitle, rollMath } from '../labels.ts';
-import type { CastOption, GameView, PartyMember, LackingSpell, SpellCast, SpellStat } from '../model.ts';
+import { classText, type CastOption, type GameView, type PartyMember, type LackingSpell, type SpellCast, type SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
 import { isTyping } from '../typing.ts';
 import { useGrow } from '../useGrow.ts';
@@ -459,7 +459,7 @@ function CharacterPicker({ game, onCreate }: { game: GameView; onCreate?: () => 
             <span>
               <strong>{member.name}</strong>
               <small>
-                {member.player ? t('Oynayan: {player}', { player: member.player }) : `${member.species} ${member.className} ${member.level}`}
+                {member.player ? t('Oynayan: {player}', { player: member.player }) : `${member.species} ${classText(member)}`}
                 {!member.player && !member.mine && t(' · sahibi şu an yok, onun yerine oynarsın')}
               </small>
             </span>

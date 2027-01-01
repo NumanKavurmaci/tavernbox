@@ -1,7 +1,8 @@
+import { hasSubclass, levelIn } from '../class-parts.ts';
 import { ABILITY_NAMES, SKILL_ABILITY, abilityModifier, type Ability, type Skill } from '../abilities.ts';
 import { CURSES, PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, asksFirst, bears, conditionsLeft, weaponAttack, type AskedReaction, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { chargesOf, coinsText, isGearCharge, type GearPower, type MagicAmmo } from '../gear.ts';
-import { LANDS, METAMAGIC, type FeatureId, type FightingStyle, type InvocationId, type ManeuverId, type MetamagicId } from '../classes.ts';
+import { LANDS, METAMAGIC, type FeatureId, type FightingStyle, type InvocationId, type ManeuverId, type MetamagicId, type ClassId } from '../classes.ts';
 import type { FeatId } from '../feats.ts';
 import { SIZES, diceAt, weaponKind, type AreaShape, type ConditionId, type CurseId, type DamageType, type MonsterSpell, type RangeBand, type Size, type Swallow, type WeaponDef, type WeaponRider } from '../content.ts';
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from '../d20.ts';
@@ -243,16 +244,30 @@ export function profileOf(actor: Combatant, weapon: WeaponDef | typeof UNARMED, 
   return weaponAttack(actor.sheet!, weapon, { twoHanded, unarmored: unarmored(actor), shillelagh: effect(actor, 'shillelagh') !== undefined, shield: actor.hasShield });
 }
 
-/** The save DC of the character's class spells and of the features that share it; a monster's is printed in its stat block. */
-export function spellSaveDc(c: Combatant): number {
+/** The character's level in the class that gives a feature, for what the feature counts by it. Its own level where it has only one class. */
+export const levelAs = (c: Combatant, classId: ClassId): number => (c.sheet?.classes ? levelIn(c.sheet, classId) : c.level);
+
+/** The save DC a feature of this class takes from the class's spellcasting, as the sheet has it. */
+export const classSaveDc = (c: Combatant, classId: ClassId): number =>
+  (c.sheet?.classes ? c.sheet.classes.find((part) => part.classId === classId)?.spellcasting?.saveDc : c.sheet?.spellcasting?.saveDc) ?? 10;
+
+/**
+ * The save DC of the character's spells, and of the features that share it; a
+ * monster's is printed in its stat block. `classId`: for a character of several
+ * classes, the class whose spellcasting it is.
+ */
+export function spellSaveDc(c: Combatant, classId?: ClassId): number {
   if (c.spellcasting) return c.spellcasting.dc;
-  const ability = c.sheet?.spellcasting?.ability;
+  const own = classId && c.sheet?.classes?.find((part) => part.classId === classId)?.spellcasting;
+  const ability = (own || c.sheet?.spellcasting)?.ability;
   if (!ability) return 10;
   return 8 + c.proficiencyBonus + mod(c, ability) + (effect(c, 'innate-sorcery') ? 1 : 0);
 }
 
 /** A spell of the character's own class, not of its species or a feat. */
 export const ownSpell = (spell: KnownSpell): boolean => spell.source === 'class' || spell.source === 'subclass';
+/** For a feature that works on the spells of its class: whether this is one. Only a character of several classes has spells of another. */
+export const spellOf = (spell: KnownSpell, classId: ClassId): boolean => ownSpell(spell) && (spell.of === undefined || spell.of === classId);
 /** A Sorcerer spell cast by a Sorcerer. */
 /** Arcane Apotheosis: the mark of the turn's Metamagic option that cost nothing. */
 const APOTHEOSIS = 'arcane-apotheosis';
@@ -270,7 +285,7 @@ export function metamagicCost(enc: Encounter, caster: Combatant, options: readon
 /** Marks the turn's free Metamagic option as used. */
 export const waive = (caster: Combatant): void => void caster.turn.once.push(APOTHEOSIS);
 
-export const isSorcery = (caster: Combatant, spell: KnownSpell): boolean => caster.sheet?.classId === 'sorcerer' && ownSpell(spell);
+export const isSorcery = (caster: Combatant, spell: KnownSpell): boolean => caster.sheet !== undefined && levelIn(caster.sheet, 'sorcerer') > 0 && spellOf(spell, 'sorcerer');
 
 /** Spell attack bonus and save DC for one known spell of a caster. */
 export function spellNumbers(caster: Combatant, spell: KnownSpell): { dc: number; attackBonus: number; abilityModifier: number } {
@@ -639,7 +654,7 @@ export const freeCastLeft = (c: Combatant, known: { freeCast?: string; spareCast
   known.freeCast !== undefined && (freePool(c, known) !== known.freeCast || resource(c, known.freeCast) > 0 || (known.freeCast === 'telekinetic-master' && resource(c, 'psionic-dice') > 0));
 
 /** A Psi Warrior: Psionic Power is the Soulknife's feature as well, with other uses for the dice. */
-export const psiWarrior = (c: Combatant): boolean => hasFeature(c, 'psionic-power') && c.sheet?.subclassId === 'psi-warrior';
+export const psiWarrior = (c: Combatant): boolean => hasFeature(c, 'psionic-power') && hasSubclass(c.sheet!, 'psi-warrior');
 
 export function effectiveSpeed(c: Combatant): number {
   if (c.conditions.some((s) => SPEED_ZERO.includes(s.id)) || effect(c, 'steady-aim') || effect(c, 'lethargy') || effect(c, 'dancing') || effect(c, 'halted') || effect(c, 'forcecage') || c.effects.some((state) => HELD_ALOFT.includes(state.id))) return 0;
@@ -1329,7 +1344,7 @@ export function removeEffects(ctx: Ctx, target: Combatant, match: (state: Effect
     if (state.id === 'invoke-duplicity' && state.at && hasFeature(target, 'improved-duplicity')) {
       const near = all(ctx.enc).filter((other) => !hostile(target, other) && !other.dead && present(other) && (other.id === target.id || squareBeside(ctx.enc, other, state.at!)));
       const mended = near.sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
-      if (mended && mended.hp < mended.hpMax) heal(ctx, mended, target.level, { source: 'Improved Duplicity', sourceId: target.id });
+      if (mended && mended.hp < mended.hpMax) heal(ctx, mended, levelAs(target, 'cleric'), { source: 'Improved Duplicity', sourceId: target.id });
     }
     // A Rage of the World Tree ends: the long step is there for the next one, and the life it lent is gone.
     if (state.id === 'rage' && (hasFeature(target, 'vitality-of-the-tree') || hasFeature(target, 'travel-along-the-tree'))) {
@@ -1636,7 +1651,7 @@ export function settleTwists(ctx: Ctx): void {
       (c) => hasFeature(c, 'beguiling-twist') && autoOn(c, 'beguiling-twist') && canReactNow(c) && isActive(c) && present(c) && (c.id === saver.id || (within(ctx.enc, c, saver, 120) && sees(ctx.enc, c, saver))),
     );
     if (!ranger) continue;
-    const dc = spellSaveDc(ranger);
+    const dc = spellSaveDc(ranger, 'ranger');
     const open = (c: Combatant, state: ConditionId): boolean => !c.conditionImmunities.includes(state) && !has(c, state);
     const victim = all(ctx.enc)
       .filter((c) => c.id !== saver.id && hostile(ranger, c) && isActive(c) && present(c) && within(ctx.enc, ranger, c, 120) && sees(ctx.enc, ranger, c) && TWISTED.some((state) => open(c, state)))
@@ -1845,7 +1860,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   if (hasFeature(target, 'indomitable') && resource(target, 'indomitable') > 0 && target.settings?.autoIndomitable !== false && wants(ctx, target, 'autoIndomitable', { when: 'failed', target, test: fell(), left: resource(target, 'indomitable') })) {
     target.resources!['indomitable']! -= 1;
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'indomitable', targets: [] });
-    return report(attempt(target.level));
+    return report(attempt(levelAs(target, 'fighter')));
   }
   // Disciplined Survivor: 1 Focus Point rolls a failed save again, and the new roll stands.
   if (hasFeature(target, 'disciplined-survivor') && autoOn(target, 'disciplined-survivor') && resource(target, 'focus') > 0 && wants(ctx, target, 'disciplined-survivor', { when: 'failed', target, test: fell(), left: resource(target, 'focus') })) {
@@ -2126,6 +2141,17 @@ export function betterType(target: Combatant, normal: DamageType, other: DamageT
   return factor(other) > factor(normal) ? other : normal;
 }
 
+/** The spell slot a feature that asks for one of Pact Magic takes: of a Warlock that casts with another class too, one of its Pact Magic slots that is not spent. */
+export function pactSlot(c: Combatant): number | undefined {
+  const pact = c.sheet?.spellcasting?.pact;
+  return pact ? (pactLeft(c) > 0 ? pact.level : undefined) : lowestSlot(c, 1);
+}
+/** How many of the character's Pact Magic slots are left. They are the first ones spent at their level. */
+export function pactLeft(c: Combatant): number {
+  const { pact, slotsMax = [] } = c.sheet?.spellcasting ?? {};
+  return pact ? Math.max(0, pact.slots - Math.max(0, (slotsMax[pact.level - 1] ?? 0) - (c.slots?.[pact.level - 1] ?? 0))) : 0;
+}
+
 export function lowestSlot(c: Combatant, minimum: number): number | undefined {
   const slots = c.slots ?? [];
   for (let level = minimum; level <= slots.length; level++) {
@@ -2374,7 +2400,7 @@ function hurlThroughHell(ctx: Ctx, actor: Combatant, target: Combatant): DamageP
   if (waiting < 0 || resource(actor, HURLING) < 1) return [];
   actor.turn.once.splice(waiting, 1, HURLED);
   actor.resources![HURLING]! -= 1;
-  if (rollSave(ctx, target, 'cha', spellSaveDc(actor), { source: HURLING })) return [];
+  if (rollSave(ctx, target, 'cha', spellSaveDc(actor, 'warlock'), { source: HURLING })) return [];
   const state = { sourceId: actor.id, until: untilEndOfNextTurn(ctx, actor) };
   unsaddle(ctx, target);
   addCondition(ctx, target, { id: 'incapacitated', source: HURLING, ...state });
@@ -2642,7 +2668,7 @@ export function wearWalls(ctx: Ctx, by: Combatant, spell: string, level: number,
 }
 
 /** Spell Breaker: an Abjurer of level 10 casts Dispel Magic as a Bonus Action, adds its Proficiency Bonus to the check, and keeps the slot of a Dispel Magic or Counterspell that stops nothing. */
-export const spellBreaker = (c: Combatant): boolean => itself(c) && c.sheet?.subclassId === 'abjurer' && c.level >= 10;
+export const spellBreaker = (c: Combatant): boolean => itself(c) && c.sheet !== undefined && hasSubclass(c.sheet, 'abjurer') && levelAs(c, 'wizard') >= 10;
 
 /**
  * Dispel Magic: ends the spells at work on a creature and the lasting areas it
@@ -3131,7 +3157,7 @@ export function rollAttack(
   if (hit && majesty && majesty.value !== now && hostile(attacker, target)) {
     majesty.value = now;
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'unbreakable-majesty', targets: [attacker.id] });
-    if (!rollSave(ctx, attacker, 'cha', spellSaveDc(target), { source: 'unbreakable-majesty' })) {
+    if (!rollSave(ctx, attacker, 'cha', spellSaveDc(target, 'bard'), { source: 'unbreakable-majesty' })) {
       hit = false;
       critical = false;
     }
@@ -3722,7 +3748,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     amount = Math.floor(amount / 2);
     adjustments.add('halved');
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'beguiling-defenses', targets: [source.id] });
-    if (amount > 0 && !rollSave(ctx, source, 'wis', spellSaveDc(target), { source: 'beguiling-defenses' })) {
+    if (amount > 0 && !rollSave(ctx, source, 'wis', spellSaveDc(target, 'warlock'), { source: 'beguiling-defenses' })) {
       applyDamage(ctx, source, [{ dice: String(amount), rolls: [], total: amount, type: 'psychic', label: 'Beguiling Defenses' }], { source: 'Beguiling Defenses', sourceId: target.id });
     }
   }
@@ -3765,7 +3791,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     target.settings?.autoDeflectAttacks !== false && (amount >= 4 || amount >= target.hp) && wants(ctx, target, 'autoDeflectAttacks', { when: 'damage', by: source, target, amount })
   ) {
     target.reactionUsed = true;
-    amount = Math.max(0, amount - (ctx.rng.die(10) + mod(target, 'dex') + target.level));
+    amount = Math.max(0, amount - (ctx.rng.die(10) + mod(target, 'dex') + levelAs(target, 'monk')));
     adjustments.add('reduced');
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'deflect-attacks', targets: source ? [source.id] : [] });
     // With the damage gone, 1 Focus Point sends the attack back.
@@ -3857,7 +3883,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
       target.resources!['undying-sentinel'] = 0;
       target.hp = 1;
       ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'undying-sentinel', targets: [] });
-      heal(ctx, target, 3 * target.level, { source: 'Undying Sentinel', sourceId: target.id });
+      heal(ctx, target, 3 * levelAs(target, 'paladin'), { source: 'Undying Sentinel', sourceId: target.id });
     } else if (hasFeat(target, 'boon-of-recovery') && resource(target, 'last-stand') > 0) {
       // Boon of Recovery, Last Stand: 1 Hit Point instead, and half the Hit Point maximum on top.
       target.resources!['last-stand'] = 0;
@@ -3865,12 +3891,12 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
       ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'last-stand', targets: [] });
       heal(ctx, target, Math.floor(target.hpMax / 2), { source: 'Last Stand', sourceId: target.id });
     } else if (relentlessRage(ctx, target)) {
-      target.hp = Math.min(target.hpMax, 2 * target.level);
+      target.hp = Math.min(target.hpMax, 2 * levelAs(target, 'barbarian'));
     } else if (strengthOfTheGrave(ctx, target, toHp)) {
-      target.hp = Math.min(target.hpMax, Math.max(1, mod(target, 'cha') + target.level));
+      target.hp = Math.min(target.hpMax, Math.max(1, mod(target, 'cha') + levelAs(target, 'sorcerer')));
     } else {
       const zealot = divineRescue(ctx, target);
-      if (zealot) target.hp = Math.min(target.hpMax, zealot.level);
+      if (zealot) target.hp = Math.min(target.hpMax, levelAs(zealot, 'barbarian'));
       else knockOut(ctx, target);
     }
   } else if (spared) {
@@ -3951,7 +3977,7 @@ function darkBlessing(ctx: Ctx, fallen: Combatant, by: Combatant): void {
   for (const warlock of all(ctx.enc)) {
     if (!hasFeature(warlock, 'dark-ones-blessing') || !hostile(warlock, fallen) || !isAlive(warlock)) continue;
     if (warlock.id !== by.id && !within(ctx.enc, warlock, fallen, 10)) continue;
-    grantTempHp(ctx, warlock, Math.max(1, mod(warlock, 'cha') + warlock.level), "Dark One's Blessing");
+    grantTempHp(ctx, warlock, Math.max(1, mod(warlock, 'cha') + levelAs(warlock, 'warlock')), "Dark One's Blessing");
   }
 }
 
@@ -4167,7 +4193,7 @@ export function fall(ctx: Ctx, c: Combatant, feet: number): void {
   if (hasFeature(c, 'slow-fall') && canReactNow(c)) {
     c.reactionUsed = true;
     ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'slow-fall', targets: [] });
-    part.total = Math.max(0, part.total - 5 * c.level);
+    part.total = Math.max(0, part.total - 5 * levelAs(c, 'monk'));
   }
   if (part.total > 0 && applyDamage(ctx, c, [part], { source: 'Fall' }) > 0) addCondition(ctx, c, { id: 'prone', source: 'fall' });
 }

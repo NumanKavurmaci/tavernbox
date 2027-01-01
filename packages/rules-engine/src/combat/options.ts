@@ -1,3 +1,4 @@
+import { levelIn } from '../class-parts.ts';
 import { CARRIED } from './carried.ts';
 import { IMPROVISED, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
 import { SHOT_WITH, isGearCharge, type MagicAmmo } from '../gear.ts';
@@ -66,7 +67,7 @@ import {
   spellNumbers,
   PRISMATIC_RAYS,
   wishPrayed,
-  wishReady,
+  wishReady, pactSlot,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
 import { canHideAt, darkSquares, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
@@ -1246,7 +1247,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
         ...(hasFeature(actor, 'quivering-palm') && !def && focus >= 4 ? { quivering: true as const } : {}),
         ...(hasFeature(actor, 'rend-mind') && def?.index === PSYCHIC_BLADE.index && !turn.sneakAttackUsed && (resource(actor, 'rend-mind') > 0 || resource(actor, 'psionic-dice') >= 3) ? { rend: true as const } : {}),
         ...(hasFeature(actor, 'hand-of-harm') && !def && !turn.once.includes('hand-of-harm') && (focus > 0 || resource(actor, 'flurry-of-healing-and-harm') > 0) ? { harm: true } : {}),
-        ...(pact && hasInvocation(actor, 'eldritch-smite') && !turn.smiteUsed && lowestSlot(actor, 1) !== undefined ? { smite: true } : {}),
+        ...(pact && hasInvocation(actor, 'eldritch-smite') && !turn.smiteUsed && pactSlot(actor) !== undefined ? { smite: true } : {}),
         ...(weaponCharges(actor, def) ? { charges: weaponCharges(actor, def)! } : {}),
         ...(def && hasFeature(actor, 'dread-ambusher') && resource(actor, 'dread-ambusher') > 0 && !turn.once.includes('dreadful-strike')
           ? { dreadful: hasFeature(actor, 'stalkers-flurry') ? [...DREADFUL_STRIKES] : [DREADFUL_STRIKES[0]] }
@@ -1613,7 +1614,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     // Offered in a fight for what Clairvoyant Combatant adds to it; the telepathy itself is for the story.
     // Out of uses, a Pact Magic slot pays for it: choice 'slot'.
     const left = resource(actor, 'clairvoyant-combatant');
-    const ready = hasFeature(actor, 'clairvoyant-combatant') && (left > 0 || lowestSlot(actor, 1) !== undefined);
+    const ready = hasFeature(actor, 'clairvoyant-combatant') && (left > 0 || pactSlot(actor) !== undefined);
     const targets = foes.filter((c) => isActive(c) && within(enc, c, actor, FEATURE_FEET['awakened-mind']) && !c.effects.some((e) => e.id === 'clairvoyant' && e.sourceId === actor.id)).map((c) => c.id);
     if (ready && targets.length > 0) features.push({ feature: 'awakened-mind', cost: 'bonus', uses: left, targets, maxTargets: 1, ...(left > 0 ? {} : { choices: ['slot'] }) });
   }
@@ -1668,7 +1669,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const burst = swept('elemental-burst');
     if (burst?.targets?.length) features.push({ feature: 'elemental-burst', cost: 'action', uses: resource(actor, 'focus'), ...burst, choices: ELEMENTAL_TYPES });
   }
-  if (hasMagic && hasFeature(actor, 'channel-divinity') && actor.sheet?.classId === 'cleric' && resource(actor, 'channel-divinity') > 0) {
+  if (hasMagic && actor.sheet !== undefined && levelIn(actor.sheet, 'cleric') >= 2 && resource(actor, 'channel-divinity') > 0) {
     const uses = resource(actor, 'channel-divinity');
     const sparked = here(30, (c) => c.id !== actor.id);
     if (sparked.length > 0) features.push({ feature: 'divine-spark', cost: 'action', uses, targets: sparked, maxTargets: 1, choices: ['heal', 'radiant', 'necrotic'] });
@@ -1708,7 +1709,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     features.push({ feature: 'clouds-jaunt', cost: 'bonus', uses: resource(actor, 'giant-ancestry'), ...leaps('clouds-jaunt') });
   }
   // A Persistent Rage needs no Bonus Action to go on.
-  if (hasBonus && hasFeature(actor, 'rage') && (raging(actor) ? effect(actor, 'rage')!.until !== undefined : resource(actor, 'rage') > 0)) {
+  if (hasBonus && hasFeature(actor, 'rage') && (raging(actor) ? effect(actor, 'rage')!.until !== undefined : resource(actor, 'rage') > 0 && !actor.heavyArmor)) {
     // Rage of the Wilds: the animal is chosen as the Rage begins.
     const animals = hasFeature(actor, 'rage-of-the-wilds') && !raging(actor) ? { choices: RAGE_ANIMALS } : {};
     features.push({ feature: 'rage', cost: 'bonus', uses: resource(actor, 'rage'), ...animals });
@@ -1749,7 +1750,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       if (suffering.length > 0) features.push({ feature: 'lay-on-hands', cost: 'bonus', uses, targets: suffering, maxTargets: 1, choices: [choice] });
     }
   }
-  if (actor.sheet?.classId === 'paladin' && hasFeature(actor, 'channel-divinity') && resource(actor, 'channel-divinity') > 0) {
+  if (actor.sheet !== undefined && levelIn(actor.sheet, 'paladin') >= 3 && resource(actor, 'channel-divinity') > 0) {
     const uses = resource(actor, 'channel-divinity');
     if (hasBonus) features.push({ feature: 'divine-sense', cost: 'bonus', uses });
     if (hasFeature(actor, 'sacred-weapon') && !effect(actor, 'sacred-weapon')) features.push({ feature: 'sacred-weapon', cost: 'free', uses });
@@ -1907,7 +1908,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     if (leap) features.push({ feature: 'shadow-walk', cost: 'bonus', teleport: leap });
   }
   // Hurl Through Hell: called on before the attack whose hit is to carry it; a Pact Magic slot buys a spent use back.
-  if (hasFeature(actor, 'hurl-through-hell') && !turn.once.includes('hurl-through-hell') && !turn.once.includes(HURLED) && (resource(actor, 'hurl-through-hell') > 0 || lowestSlot(actor, 1) !== undefined)) {
+  if (hasFeature(actor, 'hurl-through-hell') && !turn.once.includes('hurl-through-hell') && !turn.once.includes(HURLED) && (resource(actor, 'hurl-through-hell') > 0 || pactSlot(actor) !== undefined)) {
     features.push({ feature: 'hurl-through-hell', cost: 'free', uses: resource(actor, 'hurl-through-hell') });
   }
   // Psychic Veil: a Magic action for the Invisible condition, once a day or for a Psionic Energy Die.

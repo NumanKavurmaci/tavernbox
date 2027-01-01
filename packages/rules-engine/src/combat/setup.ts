@@ -1,3 +1,4 @@
+import { hasSubclass } from '../class-parts.ts';
 import { ABILITIES, ABILITY_NAMES, abilityModifier, type AbilityScores } from '../abilities.ts';
 import {
   afflict,
@@ -31,14 +32,14 @@ import { bestLight, itemUse } from '../items.ts';
 import { title } from '../names.ts';
 import type { Rng } from '../rng.ts';
 import type { TableRules } from '../table-rules.ts';
-import type { InventoryItem } from '../classes.ts';
+import type { ClassId, InventoryItem } from '../classes.ts';
 import { castingKit, intoKit } from './casting-kit.ts';
 import { beginTurn, freshTurn } from './commands.ts';
 import { readyHands } from './hands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put, within } from './space.ts';
 import { modsOf } from './bonuses.ts';
-import { LEGENDARY_ACTIONS, WISH, has, hasFeature, heal, innateKey, isIncapacitated, playersRoll, specialKey, testOf, type Ctx } from './core.ts';
+import { LEGENDARY_ACTIONS, WISH, has, hasFeature, heal, innateKey, isIncapacitated, playersRoll, specialKey, testOf, type Ctx, levelAs } from './core.ts';
 import { carriedLight, itemFits, itemTargets } from './items.ts';
 import { senseFeet } from './sight.ts';
 import { lackingOutside, outsideCasts, powerOptions, storeOptions } from './options.ts';
@@ -151,7 +152,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(character.stored && Object.keys(character.stored).length > 0 ? { stored: structuredClone(character.stored) } : {}),
     gp: character.gp,
     // Assassin's Tools: an Assassin has its kits, whenever it was made.
-    gear: [...character.inventory.filter((item) => item.count > 0).map((item) => item.index), ...(sheet.subclassId === 'assassin' ? ASSASSINS_TOOLS : [])],
+    gear: [...character.inventory.filter((item) => item.count > 0).map((item) => item.index), ...(hasSubclass(sheet, 'assassin') ? ASSASSINS_TOOLS : [])],
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && shotBy(weapons, item.index)).map((item) => [item.index, item.count])),
@@ -194,8 +195,8 @@ const WISH_LEVELS = 8;
  * that are not cast as a Reaction. They are cast with its own spellcasting
  * ability.
  */
-function grantedSpells(sheet: CharacterSheet, content: Content, levels: number, of?: string): KnownSpell[] {
-  const ability = sheet.spellcasting?.ability ?? 'wis';
+function grantedSpells(sheet: CharacterSheet, content: Content, levels: number, of?: ClassId): KnownSpell[] {
+  const ability = sheet.classes && of === 'cleric' ? 'wis' : (sheet.spellcasting?.ability ?? 'wis');
   // By level, then by name: the order is the list's own, whatever order the engine keeps its spells in.
   return [...SUPPORTED_SPELLS].sort().flatMap((index): KnownSpell[] => {
     const info = content.spell(index);
@@ -207,6 +208,7 @@ function grantedSpells(sheet: CharacterSheet, content: Content, levels: number, 
         level: info.level,
         ability,
         source: 'class',
+        ...(sheet.classes && of === 'cleric' ? { of } : {}),
         school: info.school,
         castingTime: info.castingTime,
         concentration: info.concentration,
@@ -613,7 +615,7 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
     c.resources!['uncanny-metabolism'] = 0;
     c.resources!['focus'] = focusMax;
     ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'uncanny-metabolism', targets: [] });
-    heal(ctx, c, rng.die(c.sheet.martialArtsDie) + c.level, { source: 'Uncanny Metabolism', sourceId: c.id });
+    heal(ctx, c, rng.die(c.sheet.martialArtsDie) + levelAs(c, 'monk'), { source: 'Uncanny Metabolism', sourceId: c.id });
   }
   // Whoever came into the dark with a light: the table is told that it burns.
   for (const light of enc.lights ?? []) {

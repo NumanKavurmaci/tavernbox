@@ -7,6 +7,8 @@ export * from './d20.ts';
 export * from './abilities.ts';
 export * from './content.ts';
 export * from './classes.ts';
+export * from './class-parts.ts';
+export * from './multiclass.ts';
 export * from './origins.ts';
 export * from './feats.ts';
 export * from './scrolls.ts';

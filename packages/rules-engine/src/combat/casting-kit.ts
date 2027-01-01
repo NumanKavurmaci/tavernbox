@@ -1,8 +1,9 @@
+import { levelIn, sheetClasses } from '../class-parts.ts';
 import type { Character, CharacterSettings, CharacterSheet, CharacterView, InventoryView, KnownSpell } from '../character.ts';
 import type { InventoryItem } from '../classes.ts';
 import { weaponKind, type Content } from '../content.ts';
 import { itemKey, itemRef, weaponOf } from '../gear.ts';
-import { COMPONENT_POUCH, SPELLBOOK, SPELL_MATERIALS, focusKinds, focusOf, forCasting, materialOf, missingMaterial, pickMaterial, spellsServed, type MaterialPart, type MissingMaterial } from '../spell-components.ts';
+import { COMPONENT_POUCH, SPELLBOOK, SPELL_MATERIALS, focusKinds, focusOf, forCasting, materialOf, missingMaterial, pickMaterial, spellsServed, type MaterialPart, type MissingMaterial, type FocusKind } from '../spell-components.ts';
 import { RuleError, type CastingKit, type Combatant } from './types.ts';
 
 /**
@@ -68,14 +69,17 @@ export function asked(c: Combatant, spell: Pick<KnownSpell, 'source' | 'name'> &
   };
 }
 
+/** The kinds of Spellcasting Focus the character can use. One that casts with several classes may use the focus of each. */
+export const fociKinds = (sheet: CharacterSheet): FocusKind[] => sheetClasses(sheet).flatMap((part) => focusOf(part) ?? []);
+
 /** The Spellcasting Focuses the character has at hand, by the key of the bag entry; '' for one a feature gives it, which is always there. */
 export function fociOf(c: Combatant): string[] {
   const { kit, sheet } = c;
   if (!kit || !sheet) return [];
-  const kind = focusOf(sheet);
+  const kinds = fociKinds(sheet);
   const carried = Object.entries(kit.bag).flatMap(([key, count]) => {
     const item = itemRef(key);
-    return count > 0 && ((kind !== undefined && focusKinds(item).includes(kind)) || (sheet.classId === 'wizard' && item.index === SPELLBOOK)) ? [key] : [];
+    return count > 0 && (focusKinds(item).some((kind) => kinds.includes(kind)) || (levelIn(sheet, 'wizard') > 0 && item.index === SPELLBOOK)) ? [key] : [];
   });
   // Pact of the Blade: the pact weapon. College of Valor: any Simple or Martial weapon.
   const weapons = (c.weapons ?? []).filter(({ def }) => (sheet.pactWeapon !== undefined && weaponKind(def) === sheet.pactWeapon) || has(c, 'combat-inspiration')).map(({ def }) => def.index);
@@ -138,13 +142,20 @@ export function useUp(c: Combatant, spell: Parameters<typeof asked>[1], way: Cas
 export const CASTERS: readonly string[] = ['druid', 'sorcerer', 'warlock', 'wizard'];
 
 /** Whether the turn ends with a hand empty: as the player chose, and until then for the classes that fight with spells first. */
-export const keepsHandEmpty = (sheet: Pick<CharacterSheet, 'classId'>, settings: Pick<CharacterSettings, 'emptyHand'> | undefined): boolean => settings?.emptyHand ?? CASTERS.includes(sheet.classId);
+export const keepsHandEmpty = (sheet: Pick<CharacterSheet, 'classId' | 'classes'>, settings: Pick<CharacterSettings, 'emptyHand'> | undefined): boolean => settings?.emptyHand ?? castsFirst(sheet);
+
+/** Whether the character fights with spells first: of several classes, when most of its levels are in those that do. */
+export function castsFirst(sheet: Pick<CharacterSheet, 'classId' | 'classes'>): boolean {
+  if (!sheet.classes) return CASTERS.includes(sheet.classId);
+  const levels = (casters: boolean): number => sheet.classes!.reduce((total, part) => total + (CASTERS.includes(part.classId) === casters ? part.level : 0), 0);
+  return levels(true) > levels(false);
+}
 
 /** At a table with the rule: the characters' bags with what each thing is good for when its bearer casts. */
 export function withComponentUses(views: readonly CharacterView[], content: Content): CharacterView[] {
   return views.map((view) => {
     const { sheet } = view;
-    const kind = focusOf(sheet);
+    const kinds = fociKinds(sheet);
     const casts = sheet.spells.some((spell) => spell.source !== 'item');
     const knows = new Set(sheet.spells.map((spell) => spell.index));
     return {
@@ -153,7 +164,7 @@ export function withComponentUses(views: readonly CharacterView[], content: Cont
       inventory: view.inventory.map((item): InventoryView => {
         const weapon = weaponOf(item, content);
         const armed = weapon !== undefined && (weaponKind(weapon) === sheet.pactWeapon || sheet.features.includes('combat-inspiration'));
-        const focus = casts && (armed || (kind !== undefined && focusKinds(item).includes(kind)) || item.index === COMPONENT_POUCH || (sheet.classId === 'wizard' && item.index === SPELLBOOK));
+        const focus = casts && (armed || focusKinds(item).some((kind) => kinds.includes(kind)) || item.index === COMPONENT_POUCH || (levelIn(sheet, 'wizard') > 0 && item.index === SPELLBOOK));
         const spells = spellsServed(item.index);
         const own = spells.filter((spell) => knows.has(spell));
         return focus || spells.length > 0 ? { ...item, casting: { ...(focus ? { focus: true as const } : {}), ...(spells.length > 0 ? { spells } : {}), ...(own.length > 0 ? { own } : {}) } } : item;

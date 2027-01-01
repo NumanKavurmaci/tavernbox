@@ -1,4 +1,4 @@
-import type { GameEvent, TimeView } from '@dnd/shared';
+import { classesOf, type GameEvent, type TimeView } from '@dnd/shared';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import type { CastDraft } from '../casting.ts';
 import { DiceTray } from '../dice/DiceTray.tsx';
@@ -238,7 +238,7 @@ function CharacterSheet(props: {
   const proficient = member.skills.filter((skill) => skill.proficient);
   const others = member.skills.filter((skill) => !skill.proficient);
   // One picked ahead of time counts from the level that brings it.
-  const subclass = member.level >= SUBCLASS_LEVEL ? member.progress?.build.subclassId : undefined;
+  const subclasses = member.progress ? classesOf(member.progress.build).flatMap((part) => (part.level >= SUBCLASS_LEVEL && part.subclassId ? [part.subclassId] : [])) : [];
   return (
     <div className="sheet">
       <div className="sheet-head">
@@ -246,14 +246,14 @@ function CharacterSheet(props: {
         <div className="sheet-title">
           <h2>{member.name}</h2>
           <p className="hint">
-            {member.species} {member.className} · {t('{level}. seviye', { level: member.level })}
+            {member.species} {member.classLine ?? member.className} · {t('{level}. seviye', { level: member.level })}
           </p>
-          {subclass && (
-            <p className="sheet-subclass" lang="en">
+          {subclasses.map((subclass) => (
+            <p key={subclass} className="sheet-subclass" lang="en">
               <Icon name={subclassIcon(subclass)} />
               {termName(subclass)}
             </p>
-          )}
+          ))}
         </div>
         {onRelease && (
           <button type="button" className="ghost small" onClick={onRelease} title={t('Bu karakteri bırak, başka birini seç')}>
@@ -313,7 +313,7 @@ function CharacterSheet(props: {
             </dt>
             <dd>
               {member.hitDice.left}
-              <small>/{member.level} d{member.hitDice.sides}</small>
+              <small>/{member.level} {member.hitDice.dice ?? `d${member.hitDice.sides}`}</small>
             </dd>
           </div>
         )}
@@ -552,10 +552,11 @@ function foretoldRolls({ progress }: PartyMember): { feature: string; note: stri
 
 /** What the character picked for features that let it choose, so the player can look up what there is to use. */
 function knownOptions({ progress }: PartyMember): { title: string; options: readonly string[] }[] {
-  const { maneuvers = [], metamagic = [], invocations = [] } = progress?.build ?? {};
+  const parts = progress ? classesOf(progress.build) : [];
+  const invocations = parts.flatMap((part) => part.invocations ?? []);
   return [
-    { title: t('Manevralar'), options: maneuvers },
-    { title: 'Metamagic', options: metamagic },
+    { title: t('Manevralar'), options: parts.flatMap((part) => part.maneuvers ?? []) },
+    { title: 'Metamagic', options: parts.flatMap((part) => part.metamagic ?? []) },
     { title: 'Eldritch Invocations', options: [...new Set(invocations.map((invocation) => invocation.id))] },
   ].filter(({ options }) => options.length > 0);
 }

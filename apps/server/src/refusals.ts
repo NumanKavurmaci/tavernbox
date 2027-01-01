@@ -32,6 +32,8 @@ const BY_SENTENCE: ReadonlyArray<readonly [RegExp, Said]> = [
   [/^(.+) has no action left this turn$/, (who) => `${who} bu tur Aksiyonunu kullandı.`],
   [/^(.+) has already used a Bonus Action this turn$/, (who) => `${who} bu tur Bonus Aksiyonunu kullandı.`],
   [/^(.+) cannot act right now$/, (who) => `${who} şu an hamle yapamaz.`],
+  [/^(.+) cannot rage in Heavy armor$/, (who) => `${who} ağır zırhla Rage kullanamaz.`],
+  [/^At this table a character stays with the class it has$/, () => 'Bu masada karakterler tek sınıfta kalır.'],
   // Spell Scrolls.
   [/^(.+) has no (.+) left to read$/, (who, item) => `${who} için okunacak ${item} kalmadı.`],
   [/^(.+) carries no Spell Scroll by the key ".+"$/, (who) => `${who} öyle bir Spell Scroll taşımıyor.`],

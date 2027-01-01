@@ -109,11 +109,11 @@ export class GameStore {
   }
 
   /** Keeps the adventure's list of heroes, with the level each has reached. One who leaves stays on it. */
-  private meetHero(uid: string, { build: { name, classId, level } }: Character): void {
+  private meetHero(uid: string, { build: { name, classId, level, classes } }: Character): void {
     if (!this.adventure) return;
     const known = this.adventure.heroes[uid];
     if (known?.name === name && known.level === level) return;
-    this.adventure.heroes[uid] = { name, classId, level };
+    this.adventure.heroes[uid] = { name, classId, level, ...(classes?.length ? { classes: classes.map((part) => ({ classId: part.classId, level: part.level })) } : {}) };
     this.save.write('UPDATE adventures SET heroes = ? WHERE id = ?', [JSON.stringify(this.adventure.heroes), this.adventure.id]);
   }
 }

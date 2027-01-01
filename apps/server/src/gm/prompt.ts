@@ -1,4 +1,4 @@
-import { CURSES, coinsText, languageName, type CharacterView } from '@dnd/rules-engine';
+import { CURSES, coinsText, languageName, sheetClasses, type CharacterView } from '@dnd/rules-engine';
 import { narrationCraft } from '@dnd/scenarios';
 import type { GameEvent, TableSettings } from '@dnd/shared';
 import { EVENTS_KEPT } from '../event-log.ts';
@@ -9,6 +9,10 @@ import { SUGGESTION_MARKER } from './suggestions.ts';
 
 const signed = (n: number): string => (n >= 0 ? `+${n}` : `${n}`);
 
+/** "Fighter (Champion)", or "Fighter 5 (Champion) / Wizard 3 (Evoker)" for one of several classes. */
+const classesOfSheet = (sheet: CharacterView['sheet']): string =>
+  sheetClasses(sheet).map((part) => `${part.className}${sheet.classes ? ` ${part.level}` : ''}${part.subclassName ? ` (${part.subclassName})` : ''}`).join(' / ');
+
 /** What rarely changes about a character. It sits in the system prompt, which the prompt cache keeps between turns. */
 function describeCharacter(view: CharacterView): string {
   const { sheet } = view;
@@ -17,7 +21,7 @@ function describeCharacter(view: CharacterView): string {
     .join(', ');
   const skills = sheet.skillProficiencies.map((skill) => `${skill} ${signed(sheet.skills[skill])}`).join(', ');
   const lines = [
-    `- ${sheet.name} (id: ${view.id}): level ${sheet.level} ${sheet.speciesId} ${sheet.className}${sheet.subclassName ? ` (${sheet.subclassName})` : ''}, ${sheet.backgroundId}. AC ${view.armorClass}, Speed ${view.speed}, passive Perception ${sheet.passivePerception}${sheet.darkvision > 0 ? `, Darkvision ${sheet.darkvision} ft.` : ''}.`,
+    `- ${sheet.name} (id: ${view.id}): level ${sheet.level} ${sheet.speciesId} ${classesOfSheet(sheet)}, ${sheet.backgroundId}. AC ${view.armorClass}, Speed ${view.speed}, passive Perception ${sheet.passivePerception}${sheet.darkvision > 0 ? `, Darkvision ${sheet.darkvision} ft.` : ''}.`,
     `  ${abilities}. Proficient skills: ${skills || 'none'}.${sheet.tools.length > 0 ? ` Tools: ${sheet.tools.join(', ')}.` : ''} Languages: ${sheet.languages.map(languageName).join(', ')}.`,
   ];
   if (sheet.spells.length > 0) lines.push(`  Spells: ${sheet.spells.map((spell) => (spell.ritualOnly ? `${spell.name} (as a Ritual only)` : spell.name)).join(', ')}.`);

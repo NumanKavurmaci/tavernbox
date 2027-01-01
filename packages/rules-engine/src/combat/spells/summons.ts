@@ -1,6 +1,7 @@
 /** Spells that call something to fight beside the caster. */
+import { hasSubclass } from '../../class-parts.ts';
 import type { DamageType } from '../../content.ts';
-import { addCondition, addEffect, bestType, forOneMinute, hasFeature, hostile, isSorcery, present, removeEffects, rollAttack, rollSave, shove, untilStartOfNextTurn } from '../core.ts';
+import { addCondition, addEffect, bestType, forOneMinute, hasFeature, hostile, isSorcery, present, removeEffects, rollAttack, rollSave, shove, untilStartOfNextTurn, levelAs } from '../core.ts';
 import { squareOf } from '../areas.ts';
 import { canLandOn, landingNear, squaresNear, squaresOf, standingOn } from '../space.ts';
 import { FAMILIAR_FORMS, STEED_SPELL, callRoom, keep, raise, raisedBy, renew, summon, type Joining } from '../summons.ts';
@@ -51,8 +52,8 @@ const calling = (spell: string, also?: (c: CastContext) => void): SpellMechanics
       const thrall = spell === 'summon-aberration' && hasFeature(c.caster, 'create-thrall');
       for (const called of call(c, CALL_FEET, 1, thrall ? { origin: { spell, level: c.castLevel } } : undefined)) {
         // Phantasmal Creatures: an illusion that cost no spell slot has half the Hit Points.
-        if (!c.usedSlot && c.caster.sheet?.subclassId === 'illusionist' && (spell === 'summon-beast' || spell === 'summon-fey')) called.hpMax = called.hp = Math.max(1, Math.floor(called.hpMax / 2));
-        if (thrall) called.tempHp = c.caster.level + Math.max(0, c.abilityModifier);
+        if (!c.usedSlot && c.caster.sheet !== undefined && hasSubclass(c.caster.sheet, 'illusionist') && (spell === 'summon-beast' || spell === 'summon-fey')) called.hpMax = called.hp = Math.max(1, Math.floor(called.hpMax / 2));
+        if (thrall) called.tempHp = levelAs(c.caster, 'warlock') + Math.max(0, c.abilityModifier);
       }
       also?.(c);
     },

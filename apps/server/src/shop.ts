@@ -1,4 +1,4 @@
-import { coins, coinsText, COMPONENT_ITEMS, SPELL_MATERIALS, SPELL_SCROLL, asCarried, castingAt, itemKey, itemTitle, itemUse, gearSummary, magicShield, missingMaterial, scrollOf, spellbookOf, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
+import { coins, coinsText, COMPONENT_ITEMS, SPELL_MATERIALS, SPELL_SCROLL, asCarried, castingAt, classesOf, itemKey, itemTitle, itemUse, gearSummary, magicShield, missingMaterial, scrollOf, spellbookOf, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
 import type { ShopKind, ShopPrices, ShopView, WareGroup, WareView } from '@dnd/shared';
 import { allComponents, allEquipment, allSpells, findEquipment, findSpell, loadSrd, type EquipmentDef } from '@dnd/srd-data';
 
@@ -311,7 +311,7 @@ export function drawSpecial(kind: ShopKind, tier: number, party: readonly Charac
  * holds already. `lists`: the seller has only spells of these class lists.
  */
 function drawScrolls(count: number, tier: number, lists: readonly string[] | undefined, party: readonly Character[], rng: Rng): Special[] {
-  const readers = party.flatMap((character) => castingAt(character.build.classId, character.build.level, character.build.subclassId)?.list ?? []);
+  const readers = party.flatMap((character) => classesOf(character.build)).flatMap((part) => castingAt(part.classId, part.level, part.subclassId)?.list ?? []);
   const known = new Set(party.flatMap((character) => spellbookOf(character.build)));
   const sold = allSpells().filter((spell) => !known.has(spell.index) && (!lists || spell.classes.some((id) => lists.includes(id))));
   const scrolls: Special[] = [];

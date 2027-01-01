@@ -40,11 +40,17 @@ const MAX_MEMBERS = 4;
 /** A player who is the Game Master sits beside them and plays no character. */
 const MAX_WITH_GM = MAX_MEMBERS + 1;
 
-const hero = ({ name, classId, level }: SavedHero): HeroSummary => ({
-  name,
-  className: CLASSES[classId as keyof typeof CLASSES]?.name ?? classId,
-  level,
-});
+const className = (classId: string): string => CLASSES[classId as keyof typeof CLASSES]?.name ?? classId;
+
+const hero = ({ name, classId, level, classes }: SavedHero): HeroSummary => {
+  const first = { classId, level: (classes ?? []).reduce((left, part) => left - part.level, level) };
+  return {
+    name,
+    className: className(classId),
+    level,
+    ...(classes?.length ? { classLine: [first, ...classes].map((part) => `${className(part.classId)} ${part.level}`).join(' / ') } : {}),
+  };
+};
 
 function groupBy<Row, Key>(rows: readonly Row[], key: (row: Row) => Key): Map<Key, Row[]> {
   const groups = new Map<Key, Row[]>();

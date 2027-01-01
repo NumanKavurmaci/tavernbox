@@ -1,8 +1,8 @@
 import { weaponAttack, type KnownSpell } from '../character.ts';
 import { itemRef } from '../gear.ts';
 import type { WeaponDef } from '../content.ts';
-import { focusOf, focusKinds, materialOf } from '../spell-components.ts';
-import { CASTERS, asked, fociOf, hasPouch, keepsHandEmpty, type Asked, type CastingWay } from './casting-kit.ts';
+import { focusKinds, materialOf } from '../spell-components.ts';
+import { asked, fociOf, hasPouch, keepsHandEmpty, type Asked, type CastingWay, castsFirst, fociKinds } from './casting-kit.ts';
 import { grappling, profileOf, weaponDamageBonus } from './core.ts';
 import { RuleError, currentId, type Combatant, type Encounter } from './types.ts';
 
@@ -40,8 +40,7 @@ export const freeHands = (enc: Encounter, c: Combatant): number => (tracked(enc,
 const score = (c: Combatant, def: WeaponDef): number => {
   const profile = weaponAttack(c.sheet!, def, { shield: c.hasShield === true });
   // Whoever lives by spells holds the staff that is its focus too, however well it handles a dagger.
-  const kind = CASTERS.includes(c.sheet!.classId) ? focusOf(c.sheet!) : undefined;
-  const focus = kind && focusKinds(itemRef(def.index)).includes(kind) ? 100 : 0;
+  const focus = castsFirst(c.sheet!) && focusKinds(itemRef(def.index)).some((kind) => fociKinds(c.sheet!).includes(kind)) ? 100 : 0;
   return averageOf(profile.damageDice) + profile.damageModifier + profile.attackBonus + focus;
 };
 
@@ -54,7 +53,7 @@ const usual = (c: Combatant): string | undefined =>
 
 /** The focus that whoever fights with spells first holds in one hand while the other stays empty; undefined where a Shield, or another craft, leaves no such choice. */
 const castingHand = (c: Combatant): string | undefined => {
-  if (c.hasShield || !c.sheet || !CASTERS.includes(c.sheet.classId)) return undefined;
+  if (c.hasShield || !c.sheet || !castsFirst(c.sheet)) return undefined;
   const foci = fociOf(c).filter((key) => key !== '');
   const weapon = usual(c);
   return weapon !== undefined && foci.includes(weapon) ? weapon : foci[0];

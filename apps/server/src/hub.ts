@@ -818,7 +818,7 @@ export class Hub {
         return;
       case 'prepare_spells':
         this.own(player, message.characterId);
-        this.game.prepareSpells(message.characterId, message.spells);
+        this.game.prepareSpells(message.characterId, message.spells, message.classId);
         return;
       case 'rest_choice': {
         this.own(player, message.characterId);

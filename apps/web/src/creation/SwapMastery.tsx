@@ -1,4 +1,4 @@
-import type { CharacterBuild } from '@dnd/shared';
+import { classesOf, type CharacterBuild } from '@dnd/shared';
 import { useEffect, useState } from 'react';
 import { Chips, type Option } from '../components/choices.tsx';
 import { RuleText } from '../components/RuleText.tsx';
@@ -65,14 +65,18 @@ export default function SwapMastery(props: {
     return () => controller.abort();
   }, [serverUrl]);
 
-  const build = member.progress?.build;
-  const cls = build && data?.classes[build.classId];
+  const whole = member.progress?.build;
+  // Of a character of several classes: a mastered spell is the Wizard's, and the weapons of all of them are one list.
+  const parts = whole ? classesOf(whole) : [];
+  const build = parts.length > 1 ? parts.find((part) => part[field]?.length) : whole;
+  const own = build && data?.classes[build.classId];
+  const cls = own && parts.length > 1 ? { ...own, weaponTraining: [...(member.progress?.sheet.weaponTraining ?? [])], meleeMastery: parts.every((part) => !part.weaponMasteries?.length || data?.classes[part.classId]?.meleeMastery) } : own;
   const cancel = (
     <button type="button" className="ghost small" onClick={onClose}>
       {t('Vazgeç')}
     </button>
   );
-  if (!data || !cls) {
+  if (!data || !build || !cls) {
     return (
       <>
         <p role="status">{failed ? t('Seçenekler yüklenemedi.') : t('Seçenekler yükleniyor…')}</p>
@@ -81,7 +85,7 @@ export default function SwapMastery(props: {
     );
   }
   const swap = SWAPS[field];
-  const known = build[field] ?? [];
+  const known = parts.flatMap((part) => part[field] ?? []);
   const options = swap.options(data, cls, build);
   const fresh = options.filter(({ id }) => !known.includes(id) && (!leaves || !swap.fits || swap.fits(options, id, leaves)));
   const description = fresh.find(({ id }) => id === comes)?.description;
@@ -103,7 +107,7 @@ export default function SwapMastery(props: {
       {description && <p><RuleText text={description} /></p>}
       <div className="turn-buttons">
         {leaves && comes && (
-          <button type="button" className="small" onClick={() => onChoose(known.map((id) => (id === leaves ? comes : id)))}>
+          <button type="button" className="small" onClick={() => onChoose(known.with(known.indexOf(leaves), comes))}>
             {swap.done}
           </button>
         )}

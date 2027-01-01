@@ -6,9 +6,9 @@
  */
 import { abilityModifier, type Ability, type AbilityScores } from '../abilities.ts';
 import type { Character, CompanionKind, CompanionState, CompanionView } from '../character.ts';
-import { COMPANIONS, COMPANION_IDS, type CompanionId } from '../classes.ts';
+import { COMPANIONS, COMPANION_IDS, type CompanionId, type ClassId } from '../classes.ts';
 import type { Content, MonsterAttack, MonsterDef } from '../content.ts';
-import { all, dismiss, hostile, isActive, sizeRank, spellSaveDc, type Ctx } from './core.ts';
+import { all, dismiss, hostile, isActive, sizeRank, spellSaveDc, type Ctx, levelAs } from './core.ts';
 import type { Cell } from './grid.ts';
 import { characterCombatant, monsterCombatant } from './setup.ts';
 import { adjacent, arrive, placeOf, riderOf, within } from './space.ts';
@@ -110,7 +110,7 @@ export const FAMILIAR_FORMS = ['owl', 'bat', 'cat', 'frog', 'hawk', 'lizard', 'o
 export const STEED_SPELL = 'find-steed';
 
 /** What a companion takes from its master when no casting says otherwise: the numbers of the master's own spells. */
-export const summonerOf = (master: Combatant): Summoner => ({ attack: spellSaveDc(master) - 8, dc: spellSaveDc(master), proficiency: master.proficiencyBonus, level: master.level });
+export const summonerOf = (master: Combatant, classId?: ClassId): Summoner => ({ attack: spellSaveDc(master, classId) - 8, dc: spellSaveDc(master, classId), proficiency: master.proficiencyBonus, level: classId ? levelAs(master, classId) : master.level });
 
 const SCORES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const satisfies readonly Ability[];
 
@@ -248,7 +248,7 @@ export function renew(master: Combatant, forms: readonly string[], count: number
 function attended(master: Combatant, content: Content): Array<{ kept: CompanionState; def: MonsterDef; id: string; name: string }> {
   const seen = new Map<string, number>();
   return (master.companions ?? []).flatMap((kept) => {
-    const def = companionDef(kept, summonerOf(master), content);
+    const def = companionDef(kept, summonerOf(master, kept.kind === 'primal' ? 'ranger' : kept.kind === 'steed' ? 'paladin' : undefined), content);
     if (!def) return [];
     const n = (seen.get(def.index) ?? 0) + 1;
     seen.set(def.index, n);

@@ -17,6 +17,8 @@ export interface SavedHero {
   name: string;
   classId: string;
   level: number;
+  /** The classes taken after the first, each with its level; `level` counts them all. */
+  classes?: Array<{ classId: string; level: number }>;
 }
 
 export interface SavedAdventure {

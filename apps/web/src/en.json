@@ -1503,5 +1503,18 @@
   "Hazırlan (Ready)": "Ready action",
   "İki kitapta da Ready aksiyonu vardır: bir hamleyi bekletir, seçtiğin an gelince Reaksiyonunla yaparsın.": "Both rulebooks have the Ready action: you hold a move back and make it with your Reaction when the moment you chose comes.",
   "Savaşta düğmesi çıkmaz. İsteyen ne beklediğini GM’e yazar.": "It has no button in a fight. Whoever wants it writes to the GM what they wait for.",
-  "Bir saldırı ya da büyü bekletilir. Beklenen an üçten biridir: bir düşman menzile girince, saldırınca ya da büyü yapınca.": "An attack or a spell is held back. The moment it waits for is one of three: an enemy comes within reach, attacks, or casts a spell."
+  "Bir saldırı ya da büyü bekletilir. Beklenen an üçten biridir: bir düşman menzile girince, saldırınca ya da büyü yapınca.": "An attack or a spell is held back. The moment it waits for is one of three: an enemy comes within reach, attacks, or casts a spell.",
+  "Birden çok sınıf (Multiclass)": "Several classes (Multiclass)",
+  "5.5e’de karakter yeni seviyesini başka bir sınıfta alabilir. 5e’de bu seçmeli bir kuraldır: Game Master isterse kullanılır.": "In 5.5e a character may take its new level in another class. In 5e this is an optional rule: it is used if the Game Master wants it.",
+  "Seviye atlayan karakter isterse başka bir sınıfın 1. seviyesini alır. Bunun için iki sınıfın da ana kabiliyeti en az 13 olmalıdır.": "A character that levels up may take the first level of another class. The primary ability of both classes must be 13 or higher for that.",
+  "Her karakter başladığı sınıfta ilerler. Daha önce ikinci bir sınıf almış karakterler sınıflarını korur ve onlarda ilerler.": "Every character goes on in the class it started with. Those that already took a second class keep their classes and go on in them.",
+  "Sağlık Puanın {hp}/{max}. Zarların: {dice}. Büyük zardan başlanır, her zara {plus} eklenir.": "You have {hp}/{max} Hit Points. Your dice: {dice}. The biggest go first, and {plus} is added to each.",
+  "Seçtiğin aletlerde Yeterlilik kazanırsın.": "You gain Proficiency with the tools you pick.",
+  "Birden çok sınıf için ana kabiliyet en az 13 olmalı. Eksik: {lacks}.": "Several classes ask for 13 or more in the primary ability. Too low: {lacks}.",
+  "Bu seviye hangi sınıfta?": "Which class is this level in?",
+  "Yeni bir sınıf al": "Take up a new class",
+  "Karakterin yeni sınıfın 1. seviyesinden başlar. Yeterlilik Bonusu toplam seviyeden gelir; sınıf özellikleri ve hazırladığın büyüler her sınıfta ayrı ilerler. Bu seçim geri alınmaz.": "Your character begins at level 1 of the new class. The Proficiency Bonus comes from the total level; class features and prepared spells go on in each class apart. This choice cannot be undone.",
+  "Hangi sınıfın büyüleri?": "The spells of which class?",
+  "Birden çok sınıf için ana kabiliyetlerin hepsi en az 13 olmalı.": "Several classes ask for 13 or more in all their primary abilities.",
+  "Sınıfların seviyeleri toplam seviyeyle uyuşmuyor.": "The levels of the classes do not add up to the level of the character."
 }

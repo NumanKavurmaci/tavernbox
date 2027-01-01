@@ -1,10 +1,11 @@
 /** What the spell records share: dice, attacks and saves of a casting, the areas a spell leaves behind, teleports. */
+import { hasSubclass } from '../../class-parts.ts';
 import type { Ability } from '../../abilities.ts';
 import type { KnownSpell } from '../../character.ts';
 import { METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../../classes.ts';
 import type { DamageType } from '../../content.ts';
 import { squareOf, type Leap } from '../areas.ts';
-import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circled, closeIn, effect, endOn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, POTENT_CANTRIP, startConcentration, untilStartOfNextTurn, type Ctx, unsaddle } from '../core.ts';
+import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circled, closeIn, effect, endOn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, POTENT_CANTRIP, startConcentration, untilStartOfNextTurn, type Ctx, unsaddle, levelAs, spellOf } from '../core.ts';
 import type { Cell, Point } from '../grid.ts';
 import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells, arrive } from '../space.ts';
 import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard, type LightSource, type Veil } from '../types.ts';
@@ -50,9 +51,9 @@ export const bound = (caster: Combatant, id: 'agonizing-blast' | 'eldritch-spear
 export function spellRange(caster: Combatant, spell: KnownSpell, feet: number, distant: boolean): number {
   const grown = spell.index === 'spare-the-dying' ? (caster.level >= 17 ? 8 : caster.level >= 11 ? 4 : caster.level >= 5 ? 2 : 1) : 1;
   const base = (spell.range ?? feet) * grown;
-  const reach = base + (spell.school === 'illusion' && base >= 10 && ownSpell(spell) && caster.sheet?.subclassId === 'illusionist' ? 60 : 0);
-  const potent = spell.level === 0 && reach >= 10 && ownSpell(spell) && caster.sheet?.elementalFury === 'potent-spellcasting' && hasFeature(caster, 'improved-elemental-fury');
-  return (reach + (bound(caster, 'eldritch-spear', spell.index) ? 30 * caster.level : 0) + (potent ? 300 : 0)) * (distant ? 2 : 1);
+  const reach = base + (spell.school === 'illusion' && base >= 10 && ownSpell(spell) && caster.sheet !== undefined && hasSubclass(caster.sheet, 'illusionist') ? 60 : 0);
+  const potent = spell.level === 0 && reach >= 10 && spellOf(spell, 'druid') && caster.sheet?.elementalFury === 'potent-spellcasting' && hasFeature(caster, 'improved-elemental-fury');
+  return (reach + (bound(caster, 'eldritch-spear', spell.index) ? 30 * levelAs(caster, 'warlock') : 0) + (potent ? 300 : 0)) * (distant ? 2 : 1);
 }
 
 /** Pays for a Metamagic option that is used after a roll. */
@@ -104,13 +105,13 @@ export function damageBonus(c: CastContext, type: DamageType, named: string[] = 
     bonus += more;
     if (more > 0) named.push(label);
   };
-  if (isCantrip(c) && ownSpell(c.spell) && c.caster.sheet?.elementalFury === 'potent-spellcasting') add('Potent Spellcasting', 'wis');
+  if (isCantrip(c) && spellOf(c.spell, 'druid') && c.caster.sheet?.elementalFury === 'potent-spellcasting') add('Potent Spellcasting', 'wis');
   if (isCantrip(c) && bound(c.caster, 'agonizing-blast', c.spell.index)) add('Agonizing Blast', 'cha');
   if (!c.state.affinity && isSorcery(c.caster, c.spell) && c.caster.sheet?.elementalAffinity === type) {
     c.state.affinity = true;
     add('Elemental Affinity', 'cha');
   }
-  if (isCantrip(c) && c.spell.source === 'class' && c.caster.sheet?.blessedStrikes === 'potent-spellcasting') {
+  if (isCantrip(c) && c.spell.source === 'class' && spellOf(c.spell, 'cleric') && c.caster.sheet?.blessedStrikes === 'potent-spellcasting') {
     add('Potent Spellcasting', 'wis');
   }
   // Radiant Soul: once per turn, a Celestial Warlock's Radiant or Fire spell deals more to one target.
@@ -118,7 +119,7 @@ export function damageBonus(c: CastContext, type: DamageType, named: string[] = 
     c.state.radiant = true;
     add('Radiant Soul', 'cha');
   }
-  if (!c.state.empowered && c.spell.school === 'evocation' && c.spell.source === 'class' && hasFeature(c.caster, 'empowered-evocation')) {
+  if (!c.state.empowered && c.spell.school === 'evocation' && c.spell.source === 'class' && spellOf(c.spell, 'wizard') && hasFeature(c.caster, 'empowered-evocation')) {
     c.state.empowered = true;
     add('Empowered Evocation', 'int');
   }

@@ -1,4 +1,5 @@
 /** Spells that restore Hit Points, end conditions and bring back the dead. */
+import { diceOf, hitDiceOf } from '../../class-parts.ts';
 import type { ConditionId } from '../../content.ts';
 import { accursed, addEffect, canReactNow, endOn, forOneMinute, has, hasFeat, hasFeature, heal, mendWorst, removeConditions, removeEffects, revive, rollDamage, rollHealing, steady, tire, uncurse, vitalize, type Ctx } from '../core.ts';
 import { RuleError, type Combatant, type EffectId } from '../types.ts';
@@ -99,7 +100,7 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       if (!c.caster.sheet || left < 1) throw new RuleError('no-uses', `${c.caster.name} has no Hit Point Dice left`);
       const spent = Math.min(left, 2 + c.up);
       c.caster.hitDice = left - spent;
-      const rolled = rollDamage(c.ctx, { dice: dice(spent, c.caster.sheet.hitDie), type: 'radiant', label: c.spell.name }).total;
+      const rolled = rollDamage(c.ctx, { dice: diceOf(hitDiceOf(c.caster.sheet).slice(-left).slice(0, spent)), type: 'radiant', label: c.spell.name }).total;
       heal(c.ctx, c.caster, rolled + c.abilityModifier, { source: c.spell.name, sourceId: c.caster.id });
     },
   },

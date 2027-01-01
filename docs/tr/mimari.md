@@ -65,6 +65,12 @@ zar bekler gibi yanıtı bekler. Masa, sırada yan yana duran dostların turlar�
 oynamasına da izin verebilir (`sharedTurns`, varsayılanı kapalı); araya girilen tur kaldığı yerden sürer.
 Ready aksiyonu masa isterse gelir (`readyAction`, varsayılanı kapalı, `combat/ready.ts`).
 
+**Birden çok sınıf** da bir masa ayarıdır (`multiclass`, varsayılanı açık). Karakterin ilk sınıfı `CharacterBuild`'in kendi
+alanlarında, sonrakiler `classes` içinde durur; `level` toplam seviyedir, tek sınıflı kayıtlar bu yüzden değişmez. Motorda
+bir sınıfın seviyesi, alt sınıfı ya da büyüleri gerektiğinde `class-parts.ts` (`classesOf`, `levelIn`, `hasSubclass`)
+sorulur, `build.classId` değil. Sınıf alma koşulları, ortak Büyü Haneleri ve ikinci sınıfın verdiği Yeterlilikler
+`multiclass.ts` içindedir. Ayar kapalıyken yeni sınıf alınmaz, birden çok sınıfı olanlar kendi sınıflarında ilerler.
+
 **Büyü malzemeleri** bir masa ayarıdır (`spellComponents`, varsayılan kapalı). Kapalıyken fiyatlı malzeme isteyen büyünün
 bedeli keseden düşer, başka bir şey aranmaz. Açıkken malzeme isteyen büyü için çantada büyü odağı ya da Component Pouch
 gerekir; fiyatlı malzeme de eşya olarak çantada bulunmalıdır, altın onun yerini tutmaz ve büyünün tükettiği malzeme gider.

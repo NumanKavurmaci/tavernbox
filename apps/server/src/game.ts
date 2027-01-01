@@ -43,7 +43,13 @@ import {
   hurt,
   lieInWait,
   inspiredOnce,
+  classLine,
+  classesOf,
+  hitDiceOf,
   levelUp,
+  levelUpClasses,
+  slotRecoveryBudget,
+  spellChanges,
   longRest,
   longRestMinutes,
   BETWEEN_LONG_RESTS,
@@ -81,7 +87,6 @@ import {
   shedForms,
   slotRecoveryOf,
   suggestSlotRecovery,
-  arcaneRecoveryBudget,
   SLOT_RECOVERY_MAX_LEVEL,
   type ShortRestChoices,
   withRunning,
@@ -143,6 +148,7 @@ import {
   LEGENDARY_ACTIONS,
   coins,
   coinsText,
+  type ClassId,
 } from '@dnd/rules-engine';
 import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RestOffer, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmNote, type GmMonster, type ShownPicture, type GmFoundLine, type GmSearchKind, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
 import {
@@ -455,6 +461,9 @@ function foundLine(event: GameEvent): GmFoundLine {
       return { ...base, kind: 'characters', text: event.text };
   }
 }
+
+/** Said where the table rule `multiclass` is off. */
+const ONE_CLASS = 'At this table a character stays with the class it has';
 
 export class Game {
   readonly log: EventLog;
@@ -1035,7 +1044,17 @@ export class Game {
     const views = party.map((live) => {
       const companions = companionViews(live, this.content);
       const load = this.settings.encumbrance ? { load: this.loadOf(live) } : {};
-      return { ...characterView(live, this.content, party), ...(companions.length > 0 ? { companions } : {}), ...load };
+      const view = characterView(live, this.content, party);
+      // Which class the next level can be in, where there is a choice; the table says whether a new one may be taken up.
+      const next = view.canLevelUp && (this.settings.multiclass || live.build.classes?.length) ? levelUpClasses(live).filter((option) => this.settings.multiclass || option.level > 1) : [];
+      const changes = live.build.classes?.length ? spellChanges(live) : [];
+      return {
+        ...view,
+        ...(next.length > 0 ? { levelUpClasses: next } : {}),
+        ...(changes.length > 0 ? { spellChanges: changes } : {}),
+        ...(companions.length > 0 ? { companions } : {}),
+        ...load,
+      };
     });
     // Outside a fight the sheet says whom each potion would help and what each spell takes; in one, the turn's own options do.
     const shown = this.settings.spellComponents ? withComponentUses(views, this.content) : views;
@@ -1121,7 +1140,7 @@ export class Game {
     this.store.register(joining.id, record);
     this.put(joining);
     const sheet = sheetOf(joining, this.content);
-    this.note(joining, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
+    this.note(joining, 'created', this.say.joined(sheet.name, sheet.level, classLine(sheet)));
     const character = this.catchUp(joining, fallen?.xp);
     this.emit('party');
     return character;
@@ -1163,6 +1182,7 @@ export class Game {
    */
   createCharacter(build: CharacterBuild, ownerId: string | null = null, replaces?: string): Character {
     const fallen = this.checkRoom(ownerId, replaces);
+    if (build.classes?.length && !this.settings.multiclass) throw new GameError(ONE_CLASS);
     const character = createCharacter(this.freeId(build.name), build, this.content);
     const rolls = ownerId === null || build.abilityMethod !== 'rolled' ? 0 : this.abilityRolls(ownerId).length;
     const seated = this.seat({ ...character, xp: Math.max(character.xp, this.startingXp()) }, fallen, { ownerId });
@@ -1205,10 +1225,14 @@ export class Game {
     this.outsideCombat('Levelling up');
     const character = this.character(id);
     if (!canLevelUp(character)) throw new GameError(`${character.build.name} does not have the Experience Points for the next level`);
+    const { classId } = choices;
+    if (classId !== undefined && !this.settings.multiclass && !classesOf(character.build).some((part) => part.classId === classId)) {
+      throw new GameError(ONE_CLASS);
+    }
     const next = levelUp(character, choices, this.content);
     this.put(next);
     const sheet = sheetOf(next, this.content);
-    this.note(next, 'level_up', this.say.leveledUp(sheet.name, sheet.level), sheet.level);
+    this.note(next, 'level_up', this.say.leveledUp(sheet.name, sheet.level, sheet.classes ? classLine(sheet) : undefined), sheet.level);
     this.emit('party');
     return next;
   }
@@ -1216,10 +1240,11 @@ export class Game {
   /**
    * Changes a character's prepared spells, which a rest allows once. Throws
    * RestError when no change is due or the new list breaks the rules.
+   * `classId`: whose spells they are, of a character of several classes.
    */
-  prepareSpells(id: string, spells: readonly string[]): Character {
+  prepareSpells(id: string, spells: readonly string[], classId?: ClassId): Character {
     this.outsideCombat('Changing prepared spells');
-    const next = changePreparedSpells(this.character(id), this.content, spells);
+    const next = changePreparedSpells(this.character(id), this.content, spells, classId);
     this.put(next);
     const names = spells.map((index) => this.content.spell(index)?.name ?? index);
     this.note(next, 'spells', this.say.prepared(next.build.name, names.join(', ')));
@@ -2375,6 +2400,7 @@ export class Game {
     const left = sheet.level - character.hitDiceSpent;
     const heals = left > 0 && character.hp < hpMax;
     if (!heals && slotRecovery.length === 0) return undefined;
+    const recovers = slotRecoveryOf(character, sheet);
     const spent = character.slotsUsed.flatMap((count, index) => (count > 0 && index < SLOT_RECOVERY_MAX_LEVEL ? [{ level: index + 1, count }] : []));
     return {
       characterId: character.id,
@@ -2382,19 +2408,26 @@ export class Game {
       hp: character.hp,
       hpMax,
       hitDie: sheet.hitDie,
+      ...(sheet.classes ? { dice: hitDiceOf(sheet).slice(character.hitDiceSpent) } : {}),
       perDie: sheet.abilityModifiers.con,
       hitDiceLeft: heals ? left : 0,
       hitDice,
-      ...(slotRecovery.length > 0 ? { recovery: { feature: slotRecoveryOf(character, sheet)!.name, budget: arcaneRecoveryBudget(sheet.level), spent, slots: slotRecovery } } : {}),
+      ...(slotRecovery.length > 0 && recovers ? { recovery: { feature: recovers.name, budget: slotRecoveryBudget(sheet, recovers), spent, slots: slotRecovery } } : {}),
     };
   }
 
   /** What the game chooses for a character on a Short Rest: a die for as long as it would not be wasted, and the highest slots. */
   private restPlan(character: Character): Required<ShortRestChoices> {
     const sheet = sheetOf(character, this.content);
-    const missing = hitPointMaximum(sheet, character.longEffects) - Math.max(1, character.hp);
-    const average = sheet.hitDie / 2 + 0.5 + sheet.abilityModifiers.con;
-    return { hitDice: Math.min(sheet.level - character.hitDiceSpent, Math.max(0, Math.round(missing / Math.max(1, average)))), slotRecovery: suggestSlotRecovery(character, this.content) };
+    let missing = hitPointMaximum(sheet, character.longEffects) - Math.max(1, character.hp);
+    let hitDice = 0;
+    for (const die of hitDiceOf(sheet).slice(character.hitDiceSpent)) {
+      const average = Math.max(1, die / 2 + 0.5 + sheet.abilityModifiers.con);
+      if (missing < average / 2) break;
+      missing -= average;
+      hitDice += 1;
+    }
+    return { hitDice, slotRecovery: suggestSlotRecovery(character, this.content) };
   }
 
   /** The Short Rest that waits: what each character is offered, whom it still waits for and since when. */
@@ -3271,7 +3304,7 @@ export class Game {
     const living = this.party.filter((character) => !character.dead);
     const draws = drawItems(written, {
       partySize: this.partyShape().partySize,
-      classes: living.map((character) => character.build.classId),
+      classes: living.flatMap((character) => classesOf(character.build).map((part) => part.classId)),
       owned: living.flatMap((character) => character.inventory.map((item) => item.index)),
       random: () => (this.rng.die(DRAW_GRAIN) - 1) / DRAW_GRAIN,
     });

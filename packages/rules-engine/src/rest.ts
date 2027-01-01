@@ -27,7 +27,8 @@ import {
   type LongEffect,
   type RestChoice,
 } from './character.ts';
-import { CLASSES, TOOLS, castingAt, type FeatureId } from './classes.ts';
+import { classPart, classesOf, hitDiceOf, levelIn, withPart } from './class-parts.ts';
+import { CLASSES, TOOLS, castingAt, type ClassId, type FeatureId } from './classes.ts';
 import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
 import { armorOf, coins, coinsText, isGearUse, itemKey, itemRef, itemTitle, regainCharges } from './gear.ts';
 import { COPY_MINUTES_PER_LEVEL, scrollOf, type Scroll } from './scrolls.ts';
@@ -223,6 +224,8 @@ const SLOT_RECOVERY = [
   { feature: 'arcane-recovery', resource: 'arcane-recovery', name: 'Arcane Recovery' },
   { feature: 'natural-recovery', resource: 'natural-recovery-rest', name: 'Natural Recovery' },
 ] as const;
+/** What the character's slot recovery can bring back together: half its level in the class that has it. */
+export const slotRecoveryBudget = (sheet: CharacterSheet, entry: (typeof SLOT_RECOVERY)[number]): number => arcaneRecoveryBudget(levelIn(sheet, entry.feature === 'arcane-recovery' ? 'wizard' : 'druid'));
 /** Slots of this level and lower can be recovered. */
 export const SLOT_RECOVERY_MAX_LEVEL = 5;
 
@@ -234,9 +237,10 @@ export function slotRecoveryOf(character: Character, sheet: CharacterSheet): (ty
 /** The slots worth recovering on this Short Rest: the highest expended ones the budget covers. Empty without such a feature. */
 export function suggestSlotRecovery(character: Character, content: Content): number[] {
   const sheet = sheetOf(character, content);
-  if (!slotRecoveryOf(character, sheet)) return [];
+  const feature = slotRecoveryOf(character, sheet);
+  if (!feature) return [];
   const levels: number[] = [];
-  let budget = arcaneRecoveryBudget(sheet.level);
+  let budget = slotRecoveryBudget(sheet, feature);
   const spent = [...character.slotsUsed];
   for (let level = Math.min(spent.length, SLOT_RECOVERY_MAX_LEVEL); level >= 1; level -= 1) {
     while (level <= budget && (spent[level - 1] ?? 0) > 0) {
@@ -258,7 +262,7 @@ const DAY_DICE: ReadonlyArray<readonly [FeatureId, readonly number[]]> = [
 
 /** Celestial Resilience: a Celestial Warlock ends a rest with Temporary Hit Points, its level + its Charisma modifier. */
 function celestialResilience(next: Character, sheet: CharacterSheet): void {
-  if (sheet.features.includes('celestial-resilience')) next.tempHp = Math.max(next.tempHp, sheet.level + Math.max(0, sheet.abilityModifiers.cha));
+  if (sheet.features.includes('celestial-resilience')) next.tempHp = Math.max(next.tempHp, levelIn(sheet, 'warlock') + Math.max(0, sheet.abilityModifiers.cha));
 }
 
 /**
@@ -289,7 +293,7 @@ export function sharedRestBenefits(party: readonly Character[], content: Content
     const sheet = sheetOf(giver, content);
     const others = party.filter((c) => c.id !== giver.id && !c.dead);
     if (sheet.features.includes('celestial-resilience')) {
-      for (const other of others.slice(0, 5)) tempHp(other, Math.floor(sheet.level / 2) + Math.max(0, sheet.abilityModifiers.cha));
+      for (const other of others.slice(0, 5)) tempHp(other, Math.floor(levelIn(sheet, 'warlock') / 2) + Math.max(0, sheet.abilityModifiers.cha));
     }
     // Inspiring Leader: its level + the modifier of the ability the feat raised, for six who watched, itself among them.
     const leading = sheet.featAbilities['inspiring-leader'];
@@ -310,13 +314,31 @@ function openRestChoices(next: Character, sheet: CharacterSheet, rest: 'short' |
   if (sheet.features.includes('fiendish-resilience')) open.push('fiendishResilience');
   if (rest === 'long' && sheet.features.includes('primal-companion')) open.push('companion');
   // Weapon drills: one of the Weapon Mastery choices can change.
-  if (rest === 'long' && (next.build.weaponMasteries?.length ?? 0) > 0) open.push('weaponMasteries');
+  if (rest === 'long' && classesOf(next.build).some((part) => (part.weaponMasteries?.length ?? 0) > 0)) open.push('weaponMasteries');
   // Boon of Energy Resistance: both damage types can change.
   if (rest === 'long' && sheet.energyResistances) open.push('energyResistances');
   // Spell Mastery: a study of the spellbook replaces one of the two spells.
   if (rest === 'long' && sheet.features.includes('spell-mastery')) open.push('spellMastery');
   if (open.length > 0) next.restChoices = open;
   else delete next.restChoices;
+}
+
+/** The build with a rest's choice made anew, in the class it belongs to. */
+function rechosen(build: CharacterBuild, field: RestChoice, value: CharacterBuild[RestChoice]): CharacterBuild {
+  if (!build.classes?.length || field === 'energyResistances') return { ...build, [field]: value };
+  if (field !== 'weaponMasteries') {
+    const part = classesOf(build).find((entry) => entry[field] !== undefined) ?? build;
+    return withPart(build, { ...part, [field]: value });
+  }
+  let at = 0;
+  const all = (value ?? []) as string[];
+  const parts = classesOf(build);
+  return parts.reduce((whole, part, index) => {
+    const count = part.weaponMasteries?.length ?? 0;
+    const own = all.slice(at, index === parts.length - 1 ? undefined : at + count);
+    at += count;
+    return count > 0 || own.length > 0 ? withPart(whole, { ...part, weaponMasteries: own }) : whole;
+  }, build);
 }
 
 /** The lists of which a Long Rest changes one entry and leaves the others. */
@@ -330,7 +352,8 @@ const ONE_A_REST = [
  * land after a Long Rest, a Fiend Warlock its Fiendish Resilience after any
  * rest, one who has Weapon Mastery swaps one of its weapons after a Long Rest, a
  * Boon of Energy Resistance takes two damage types anew after one, and a Wizard
- * with Spell Mastery replaces one of its two spells.
+ * with Spell Mastery replaces one of its two spells. Of a character of several
+ * classes, "weaponMasteries" are those of all of them, in the order of the classes.
  */
 export function changeRestChoices(character: Character, content: Content, choices: Partial<Pick<CharacterBuild, RestChoice>>): Character {
   const next = structuredClone(character);
@@ -338,10 +361,10 @@ export function changeRestChoices(character: Character, content: Content, choice
   if (made.length === 0) throw new RestError('no-rest-choice', 'Name the choice to change');
   for (const field of made) {
     if (!character.restChoices?.includes(field)) throw new RestError('no-rest-choice', `${field} can be chosen again after a rest, once`);
-    Object.assign(next.build, { [field]: choices[field] });
+    next.build = rechosen(next.build, field, choices[field]);
   }
   for (const [field, what] of ONE_A_REST) {
-    const fresh = (choices[field] ?? []).filter((entry) => !character.build[field]?.includes(entry));
+    const fresh = (choices[field] ?? []).filter((entry) => !classesOf(character.build).some((part) => part[field]?.includes(entry)));
     if (fresh.length > 1) throw new RestError('bad-rest-choice', `A Long Rest changes one ${what}, not more`);
   }
   const issues = validateBuild(next.build, content).filter((issue) => (made as string[]).includes(issue.field));
@@ -393,7 +416,7 @@ export function copyingScroll(character: Character, content: Content, key: strin
   if (!copy) {
     throw new RestError(
       'no-spellbook',
-      character.build.classId !== 'wizard' ? 'Only a Wizard copies spells into a spellbook' : scroll.level < 1 ? 'A spellbook holds spells of level 1 or higher: a cantrip is not copied into it' : `${scroll.name} is not a Wizard spell`,
+      !classesOf(character.build).some((part) => part.classId === 'wizard') ? 'Only a Wizard copies spells into a spellbook' : scroll.level < 1 ? 'A spellbook holds spells of level 1 or higher: a cantrip is not copied into it' : `${scroll.name} is not a Wizard spell`,
     );
   }
   if (copy.bar === 'known') throw new RestError('spell-known', `${scroll.name} is in the spellbook already`);
@@ -413,7 +436,10 @@ export function copyScroll(character: Character, content: Content, key: string, 
   const ref = itemRef(key);
   next.inventory = next.inventory.map((item) => (itemKey(item) === itemKey(ref) ? { ...item, count: item.count - 1 } : item)).filter((item) => item.count > 0);
   next.gp = coins(next.gp - gp);
-  if (success) next.build.copiedSpells = [...(next.build.copiedSpells ?? []), scroll.spell];
+  if (success) {
+    const wizard = classPart(next.build, 'wizard');
+    next.build = withPart(next.build, { ...wizard, copiedSpells: [...(wizard.copiedSpells ?? []), scroll.spell] });
+  }
   return next;
 }
 
@@ -443,23 +469,50 @@ function wake(character: Character): void {
  * Changes the prepared spells, which a rest allows once: any of them after a
  * Long Rest (one of them for a Paladin or a Ranger), one of them after a Short
  * Rest with the Wizard's Memorize Spell.
- * `spells` is the full new list, checked against the same rules as character
+ * `classId`: of a character of several classes, whose spells they are. `spells` is the full new list, checked against the same rules as character
  * creation; always-prepared spells are not part of it.
  */
-export function changePreparedSpells(character: Character, content: Content, spells: readonly string[]): Character {
-  if (!character.spellChange) {
+export function changePreparedSpells(character: Character, content: Content, spells: readonly string[], classId: ClassId = character.build.classId): Character {
+  const open = spellChanges(character);
+  const mine = open.find((entry) => entry.classId === classId);
+  if (!mine) {
     throw new RestError('no-spell-change', 'Prepared spells can be changed after a Long Rest, before a spell slot is spent');
   }
-  const before = character.build.preparedSpells ?? [];
-  if (character.spellChange === 'one' && before.filter((index) => !spells.includes(index)).length > 1) {
+  const part = classPart(character.build, classId);
+  const before = part.preparedSpells ?? [];
+  if (mine.how === 'one' && before.filter((index) => !spells.includes(index)).length > 1) {
     throw new RestError('one-spell', 'Only one prepared spell can be replaced now');
   }
   const next = structuredClone(character);
-  next.build.preparedSpells = [...spells];
-  const issues = validateBuild(next.build, content).filter((issue) => issue.field === 'preparedSpells');
+  next.build = withPart(next.build, { ...part, preparedSpells: [...spells] });
+  const issues = validateBuild(next.build, content).filter((issue) => issue.field === 'preparedSpells' && (issue.classId ?? next.build.classId) === classId);
   if (issues.length > 0) throw new RestError('bad-prepared-spells', issues.map((issue) => issue.message).join('; '));
-  delete next.spellChange;
+  // Another class of the character may still change its own.
+  if (open.length > 1) next.spellChanged = [...(next.spellChanged ?? []), classId];
+  else {
+    delete next.spellChange;
+    delete next.spellChanged;
+  }
   return next;
+}
+
+/** The classes of a build that change prepared spells with a Long Rest, and how many: all of them, or one. */
+function preparers(build: CharacterBuild): Array<{ classId: ClassId; how: 'all' | 'one' }> {
+  return classesOf(build).flatMap((part) => {
+    const casting = castingAt(part.classId, part.level, part.subclassId);
+    return casting && casting.preparedSpells > 0 && casting.preparation !== 'level-up' ? [{ classId: part.classId, how: casting.preparation === 'long-rest-one' ? ('one' as const) : ('all' as const) }] : [];
+  });
+}
+
+/** The classes whose prepared spells the character may change now, each with how many. */
+export function spellChanges(character: Pick<Character, 'build' | 'spellChange' | 'spellChanged'>): Array<{ classId: ClassId; how: 'all' | 'one' }> {
+  const { build, spellChange } = character;
+  if (!spellChange) return [];
+  if (!build.classes?.length) return [{ classId: build.classId, how: spellChange }];
+  const open = preparers(build);
+  // Memorize Spell, after a Short Rest: one spell, and the Wizard's.
+  const rested = spellChange === 'one' && open.some((part) => part.how === 'all') ? open.filter((part) => part.classId === 'wizard').map((part) => ({ ...part, how: 'one' as const })) : open;
+  return rested.filter((part) => !character.spellChanged?.includes(part.classId));
 }
 
 /**
@@ -489,8 +542,9 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
   const mods = characterModifiers(character, content);
   // A Periapt of Wound Closure doubles what a Hit Point Die restores.
   const boost = traitOf(mods, 'healing-boost') ? 2 : 1;
+  const dice = hitDiceOf(sheet);
   for (let spent = 0; spent < wanted && next.hp < hpMax; spent += 1) {
-    const roll = Math.max(1, rng.die(sheet.hitDie) + sheet.abilityModifiers.con) * boost;
+    const roll = Math.max(1, rng.die(dice[next.hitDiceSpent]!) + sheet.abilityModifiers.con) * boost;
     hitDiceRolls.push(roll);
     next.hitDiceSpent += 1;
     next.hp = Math.min(hpMax, next.hp + roll);
@@ -510,7 +564,7 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
   // Sorcerous Restoration: Sorcery Points up to half the Sorcerer level come back, once per Long Rest.
   const pointsUsed = next.resourcesUsed['sorcery-points'] ?? 0;
   if (sheet.features.includes('sorcerous-restoration') && pointsUsed > 0 && (next.resourcesUsed['sorcerous-restoration'] ?? 0) < 1) {
-    const back = Math.min(pointsUsed, Math.floor(sheet.level / 2));
+    const back = Math.min(pointsUsed, Math.floor(levelIn(sheet, 'sorcerer') / 2));
     next.resourcesUsed['sorcery-points'] = pointsUsed - back;
     next.resourcesUsed['sorcerous-restoration'] = 1;
     resourcesRecovered['sorcery-points'] = back;
@@ -518,7 +572,13 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
 
   const slotsRecovered: number[] = [];
   // Pact Magic: every slot returns.
-  if (CLASSES[sheet.classId].pactMagic) {
+  const pact = sheet.spellcasting?.pact;
+  if (pact) {
+    // Beside another casting class, as many as were spent at their level.
+    const back = Math.min(pact.slots, Math.max(0, next.slotsUsed[pact.level - 1] ?? 0));
+    if (back > 0) next.slotsUsed[pact.level - 1]! -= back;
+    slotsRecovered.push(...Array<number>(back).fill(pact.level));
+  } else if (CLASSES[sheet.classId].pactMagic) {
     next.slotsUsed = next.slotsUsed.map((used, index) => {
       for (let n = 0; n < used; n += 1) slotsRecovered.push(index + 1);
       return Math.min(0, used);
@@ -532,7 +592,7 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
       if (!has) throw new RestError('no-arcane-recovery', `${sheet.name} has no feature that recovers spell slots on a Short Rest`);
       throw new RestError('arcane-recovery-used', `${has.name} was already used since the last Long Rest`);
     }
-    const budget = arcaneRecoveryBudget(sheet.level);
+    const budget = slotRecoveryBudget(sheet, feature);
     const total = recovery.reduce((sum, level) => sum + level, 0);
     if (recovery.some((level) => !Number.isInteger(level) || level < 1 || level > SLOT_RECOVERY_MAX_LEVEL)) {
       throw new RestError('bad-slot-level', `${feature.name} recovers slots of level 1 to ${SLOT_RECOVERY_MAX_LEVEL}`);
@@ -613,9 +673,10 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
   const kept = DAY_DICE.find(([feature]) => sheet.features.includes(feature));
   if (kept) next.portent = kept[1].map((sides) => rng.die(sides));
   else delete next.portent;
-  const preparation = castingAt(sheet.classId, sheet.level, sheet.subclassId)?.preparation;
-  if ((sheet.spellcasting?.preparedCount ?? 0) > 0 && preparation !== 'level-up') next.spellChange = preparation === 'long-rest-one' ? 'one' : 'all';
+  const preparations = preparers(next.build).map((part) => part.how);
+  if (preparations.length > 0) next.spellChange = preparations.includes('all') ? 'all' : 'one';
   else delete next.spellChange;
+  delete next.spellChanged;
   openRestChoices(next, sheet, 'long');
   openCrafting(next, sheet);
   celestialResilience(next, sheet);

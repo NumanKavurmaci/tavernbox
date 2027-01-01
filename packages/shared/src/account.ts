@@ -83,6 +83,8 @@ export interface HeroSummary {
   name: string;
   className: string;
   level: number;
+  /** One of several classes: "Fighter 5 / Wizard 3". */
+  classLine?: string;
 }
 
 export interface PartySummary {

@@ -236,7 +236,7 @@ function Heroes({ heroes }: { heroes: readonly HeroSummary[] }) {
           <span>
             {hero.name}{' '}
             <small lang="en">
-              {hero.className} {hero.level}
+              {hero.classLine ?? `${hero.className} ${hero.level}`}
             </small>
           </span>
         </li>
@@ -581,7 +581,7 @@ function CharacterRow(props: {
         <strong>{character.name}</strong>
         <small>
           <span lang="en">
-            {character.className} {character.level}
+            {character.classLine ?? `${character.className} ${character.level}`}
           </span>
           {character.dead ? t(' · öldü') : ''} · {character.party ? character.party.name || t('ayrıldığın partide, savaş bitince gelir') : t('bir partide değil')}
         </small>

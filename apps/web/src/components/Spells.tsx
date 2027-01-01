@@ -108,11 +108,12 @@ export function Spells(props: {
           <ul className="spell-list">{item.spells.map((spell) => row(spell, item.key, spell.spent ? emptied(item) : undefined))}</ul>
         </details>
       ))}
-      {member.spellcasting && (
-        <p className="hint spell-line" lang="en">
-          {abilityFullName(member.spellcasting.ability)} · {t('Büyü Zorluk Derecesi')} {member.spellcasting.saveDc} · {t('Saldırı')} {signed(member.spellcasting.attackBonus)}
+      {(member.casters ?? (member.spellcasting ? [{ className: '', ...member.spellcasting }] : [])).map(({ className, ability, saveDc, attackBonus }) => (
+        <p key={className} className="hint spell-line" lang="en">
+          {className && `${className}: `}
+          {abilityFullName(ability)} · {t('Büyü Zorluk Derecesi')} {saveDc} · {t('Saldırı')} {signed(attackBonus)}
         </p>
-      )}
+      ))}
     </div>
   );
 }

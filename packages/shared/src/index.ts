@@ -5,6 +5,7 @@ import {
   BLESSED_STRIKES,
   BRUTAL_STRIKES,
   WILD_SURGES,
+  CLASS_CHOICES,
   CLASS_IDS,
   COMPANION_IDS,
   CUNNING_STRIKES,
@@ -66,6 +67,7 @@ import {
   type Size,
   type TurnOptions,
   type Zone,
+  type ClassChoice,
 } from '@dnd/rules-engine';
 import { z } from 'zod';
 
@@ -103,6 +105,8 @@ export { COVER_BONUS, aim, aimOf, canLand, coverBetween, coverFromPoint, feetBet
 /** How a sum of money is kept and read; see `silver` of the table settings. */
 export { coins, coinsText } from '@dnd/rules-engine';
 export { COMPONENT_POUCH, SPELLBOOK, focusKinds, focusOf } from '@dnd/rules-engine';
+/** A character of several classes, read one class at a time. */
+export { classLine, classPart, classesOf, diceOf, sheetClasses, withPart } from '@dnd/rules-engine';
 export type { CastingUse, LackingSpell, MissingMaterial } from '@dnd/rules-engine';
 
 export type {
@@ -165,6 +169,8 @@ export interface RestOffer {
   hpMax: number;
   /** The sides of its Hit Point Die, what is added to each one spent, and how many are left. */
   hitDie: number;
+  /** Of a character of several classes: the sides of each die left, in the order they are spent. */
+  dice?: number[];
   perDie: number;
   hitDiceLeft: number;
   /** How many of them the game would spend. */
@@ -639,16 +645,36 @@ const buildShape = {
   backstory: z.string().max(600).optional(),
 };
 
+/** A class taken up after the first, with the choices made in it (`CLASS_CHOICES` of the rules engine). */
+type PartField = 'classId' | 'level' | Exclude<ClassChoice, 'copiedSpells'>;
+const ClassPartSchema = z
+  .object(buildShape)
+  // What was copied off scrolls is the game's to say, as in the first class.
+  .pick(Object.fromEntries(['classId', 'level', ...CLASS_CHOICES.filter((field) => field !== 'copiedSpells')].map((field) => [field, true])) as { [Field in PartField]: true })
+  .partial()
+  .required({ classId: true, level: true });
+const classes = z.array(ClassPartSchema).max(CLASS_IDS.length - 1).optional();
+
 /** A finished build. The rules engine still decides whether it is legal. */
-export const CharacterBuildSchema = z.object(buildShape);
+export const CharacterBuildSchema = z.object({ ...buildShape, classes });
+
+/** What came off scrolls into the spellbook: told for a preview, never taken from a build that is sent. */
+const copiedSpells = z.array(index).max(300).optional();
 
 /** A build in progress, for previews: only class, species and background are required. */
-export const CharacterDraftSchema = z.object(buildShape).partial().required({ classId: true, speciesId: true, backgroundId: true });
+export const CharacterDraftSchema = z
+  .object({ ...buildShape, copiedSpells, classes: z.array(ClassPartSchema.extend({ copiedSpells })).max(CLASS_IDS.length - 1).optional() })
+  .partial().required({ classId: true, speciesId: true, backgroundId: true });
 
-/** The build fields a level-up may change. */
+/** The build fields a level-up may change. `classId`: the class the level is taken in, which is the first one without it. */
 export const LevelUpChoicesSchema = z
   .object(buildShape)
   .pick({
+    classId: true,
+    classSkills: true,
+    classTools: true,
+    divineOrder: true,
+    primalOrder: true,
     subclassId: true,
     feats: true,
     expertise: true,
@@ -951,9 +977,9 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   /**
    * The full new list of prepared spells. Allowed while the character's view
    * has `spellChange`: after a Long Rest, or one spell after a Short Rest
-   * with Memorize Spell.
+   * with Memorize Spell. `classId`: whose spells, for a character of several classes.
    */
-  z.object({ type: z.literal('prepare_spells'), characterId: id, spells: z.array(index).max(30) }),
+  z.object({ type: z.literal('prepare_spells'), characterId: id, spells: z.array(index).max(30), classId: z.enum(CLASS_IDS).optional() }),
   /**
    * A build choice a rest opened again. Allowed for the fields in the
    * character view's `restChoices`: a Circle of the Land Druid's land after a
@@ -1251,6 +1277,8 @@ export const TableSettingsSchema = z.object({
   sharedTurns: z.boolean(),
   /** The Ready action: one attack or one spell held back until something happens, and let go with the Reaction. In the rulebook; off unless the table asks for it. */
   readyAction: z.boolean(),
+  /** A character may take a new level in another class. In the rulebook, and on unless the table says no; whoever has several classes already keeps them and goes on in them. */
+  multiclass: z.boolean(),
   /** How often the party may search for things between two rests. */
   finds: z.enum(['few', 'normal', 'many']),
   /** Attunement to a magic item: 'short-rest' has the bond form over the next Short Rest, as the rulebook does; 'anytime' has it at once, outside a fight. */
@@ -1321,6 +1349,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   highGround: true,
   sharedTurns: false,
   readyAction: false,
+  multiclass: true,
   finds: 'normal',
   attunement: 'short-rest',
   longRests: 'daily',
@@ -1365,6 +1394,7 @@ export function tableSettings(saved: unknown): TableSettings {
     highGround: read('highGround'),
     sharedTurns: read('sharedTurns'),
     readyAction: read('readyAction'),
+    multiclass: read('multiclass'),
     finds: read('finds'),
     attunement: read('attunement'),
     longRests: read('longRests'),

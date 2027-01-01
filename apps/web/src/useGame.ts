@@ -466,7 +466,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [send],
   );
   const prepareSpells = useCallback(
-    (characterId: string, spells: string[]) => send({ type: 'prepare_spells', characterId, spells }),
+    (characterId: string, spells: string[], classId?: CharacterBuild['classId']) => send({ type: 'prepare_spells', characterId, spells, ...(classId ? { classId } : {}) }),
     [send],
   );
   const chooseAfterRest = useCallback(

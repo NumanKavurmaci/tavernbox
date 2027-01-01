@@ -173,8 +173,12 @@ export interface CharacterProgress {
   sheet: CharacterSheet;
   /** The choices the next level asks for; null while the character cannot level up. */
   levelUpFields: readonly (keyof CharacterBuild)[] | null;
+  /** What the next level can be in, where there is a choice of class. */
+  levelUpClasses?: NonNullable<CharacterView['levelUpClasses']>;
   /** The character may change prepared spells now: all of them, or one. */
   spellChange: 'all' | 'one' | null;
+  /** Of a character of several classes: whose spells, and how many. */
+  spellChanges?: NonNullable<CharacterView['spellChanges']>;
   /** Build choices the last rest opened again. */
   restChoices: readonly (keyof RestChoices)[];
   /** Crafter: the items one of which can be made after the last Long Rest. */
@@ -239,6 +243,8 @@ export interface PartyMember {
   id: string;
   name: string;
   className: string;
+  /** Of a character of several classes: "Fighter 5 / Wizard 3". `className` is the first of them. */
+  classLine?: string;
   species: string;
   level: number;
   hp: { current: number; max: number; temp: number };
@@ -252,7 +258,7 @@ export interface PartyMember {
   saves?: ReadonlyArray<{ key: string; modifier: number }>;
   passivePerception?: number;
   /** Hit Point Dice: how many are left to spend on a Short Rest, and their sides. */
-  hitDice?: { left: number; sides: number };
+  hitDice?: { left: number; sides: number; /** Of a character of several classes: the dice left, as "5d10+3d6". */ dice?: string };
   /** The player who speaks for the character, when someone has picked it. */
   player: string | null;
   conditions: readonly string[];
@@ -287,6 +293,8 @@ export interface PartyMember {
   skills: readonly SkillStat[];
   attacks: readonly AttackStat[];
   spellcasting: SpellcastingStat | null;
+  /** Of a character that casts with several classes: the numbers of each. */
+  casters?: ReadonlyArray<SpellcastingStat & { className: string }>;
   spellSlots: readonly SlotStat[];
   spells: readonly SpellStat[];
   /** The magic items that cast spells for the character. */
@@ -317,6 +325,9 @@ export interface PartyMember {
   /** At a table with the spell components rule, for whoever casts: whether the turn ends with a hand empty. */
   emptyHand?: boolean;
 }
+
+/** The class and level of a character in words, whatever it has of them. */
+export const classText = ({ classLine, className, level }: Pick<PartyMember, 'classLine' | 'className' | 'level'>): string => classLine ?? `${className} ${level}`;
 
 /** A move a player can send in a fight. */
 export type PlayerCommand = Extract<ClientMessage, { type: 'command' }>['command'];
@@ -546,7 +557,7 @@ export interface GameView {
   /** Take a character to its next level with these choices. The server's answer is a new party, or an error. */
   levelUp?: (characterId: string, choices: LevelUpChoices) => boolean;
   /** Replace a character's prepared spells. */
-  prepareSpells?: (characterId: string, spells: string[]) => boolean;
+  prepareSpells?: (characterId: string, spells: string[], classId?: CharacterBuild['classId']) => boolean;
   /** The seller the party stands before, with the wares and what is paid for what the characters carry. */
   shop?: ShopView | null;
   /** Buy or sell there: `item` is the key of the ware or of the thing in the bag. */

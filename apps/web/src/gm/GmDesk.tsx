@@ -578,7 +578,7 @@ function Party({ party, gm, offered, onForm }: { party: readonly PartyMember[]; 
             </span>
           </summary>
           <p className="hint">
-            {member.className} {member.level}
+            {member.classLine ?? `${member.className} ${member.level}`}
           </p>
           <MemberFacts member={member} />
           <div className="gm-buttons">

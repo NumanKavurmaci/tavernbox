@@ -19,6 +19,7 @@ import {
   INVOCATIONS,
   MANEUVERS,
   MUSICAL_INSTRUMENTS,
+  MULTICLASSING,
   SKILL_FEATURES,
   TOOL_FEATURES,
   combatSuperiority,
@@ -278,6 +279,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     combatSuperiority: Array.from({ length: MAX_LEVEL + 1 }, (_, level) => combatSuperiority(level)),
     /** Features that add skills or tools of the player's choice (build fields bonusSkills and bonusTools), by feature id. */
     skillFeatures: SKILL_FEATURES,
+    /** What each class gives of its starting proficiencies to a character that takes it up later. */
+    multiclassing: MULTICLASSING,
     toolFeatures: TOOL_FEATURES,
     /** Sorcerer: Metamagic options with their cost in Sorcery Points. */
     metamagic: METAMAGIC,

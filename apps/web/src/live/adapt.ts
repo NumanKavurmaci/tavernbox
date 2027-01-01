@@ -1,4 +1,4 @@
-import type { CombatLogEvent, CombatView, SeenCharacter, TableView } from '@dnd/shared';
+import { classLine, diceOf, type CombatLogEvent, type CombatView, type SeenCharacter, type TableView } from '@dnd/shared';
 import { SKILL_ABILITY, exhaustionName, plainDamage, rollReason, termName } from '../labels.ts';
 import type { CastOption, LandedRoll, PartyMember, RollRequest, SpellItem, SpellStat } from '../model.ts';
 
@@ -92,6 +92,7 @@ export function toPartyMembers(
       id: view.id,
       name: sheet.name,
       className: sheet.className,
+      ...(sheet.classes ? { classLine: classLine(sheet) } : {}),
       species: termName(sheet.speciesId),
       level: sheet.level,
       // During a fight the combatant carries the live Hit Points; the sheet catches up when it ends.
@@ -106,7 +107,7 @@ export function toPartyMembers(
       speed: view.speed,
       saves: ABILITY_ORDER.map((key) => ({ key, modifier: sheet.savingThrows[key] })),
       passivePerception: sheet.passivePerception,
-      hitDice: { left: view.hitDiceLeft, sides: sheet.hitDie },
+      hitDice: { left: view.hitDiceLeft, sides: view.hitDice?.[0] ?? sheet.hitDie, ...(new Set(view.hitDice).size > 1 && view.hitDice ? { dice: diceOf(view.hitDice) } : {}) },
       // A connected player's characters are theirs alone, also the ones they do not speak for right now.
       player: claims[view.id] ?? (!mine && online ? owner : null),
       conditions: [...(combatant?.conditions ?? view.conditions?.map(({ id }) => id) ?? []).map(termName), ...(view.exhaustion ? [exhaustionName(view.exhaustion)] : [])],
@@ -141,6 +142,9 @@ export function toPartyMembers(
             attackBonus: sheet.spellcasting.attackBonus,
           }
         : null,
+      ...((sheet.classes?.filter((part) => part.spellcasting).length ?? 0) > 1
+        ? { casters: sheet.classes!.flatMap(({ className, spellcasting }) => (spellcasting ? [{ className, ability: spellcasting.ability, saveDc: spellcasting.saveDc, attackBonus: spellcasting.attackBonus }] : [])) }
+        : {}),
       spellSlots: slots
         ? (sheet.spellcasting?.slotsMax ?? []).map((max, index) => ({ level: index + 1, left: slots[index] ?? 0, max })).filter((slot) => slot.max > 0)
         : [],
@@ -161,6 +165,8 @@ export function toPartyMembers(
         build: view.build,
         sheet,
         levelUpFields: view.canLevelUp ? (view.levelUpFields ?? []) : null,
+        ...(view.canLevelUp && view.levelUpClasses ? { levelUpClasses: view.levelUpClasses } : {}),
+        ...(view.spellChanges ? { spellChanges: view.spellChanges } : {}),
         spellChange: view.spellChange ?? null,
         restChoices: view.restChoices ?? [],
         crafting: view.crafting?.options ?? [],

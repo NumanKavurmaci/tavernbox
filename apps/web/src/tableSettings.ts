@@ -99,6 +99,10 @@ export const CATEGORIES: readonly Category[] = [
         { value: 1, rule: 'both', name: t('Tek atış'), text: t('Oyuncu bir kez atar ve gelenle oynar.') },
         { value: 3, rule: 'house', name: t('3 atış'), text: t('Oyuncu en çok 3 kez atar, attıklarından birini seçer.') },
       ]),
+      choice('multiclass', t('Birden çok sınıf (Multiclass)'), t('5.5e’de karakter yeni seviyesini başka bir sınıfta alabilir. 5e’de bu seçmeli bir kuraldır: Game Master isterse kullanılır.'), [
+        { value: true, rule: '2024', name: t('Açık'), text: t('Seviye atlayan karakter isterse başka bir sınıfın 1. seviyesini alır. Bunun için iki sınıfın da ana kabiliyeti en az 13 olmalıdır.') },
+        { value: false, rule: 'house', name: t('Kapalı'), text: t('Her karakter başladığı sınıfta ilerler. Daha önce ikinci bir sınıf almış karakterler sınıflarını korur ve onlarda ilerler.') },
+      ]),
       choice('leavers', t('Ayrılan oyuncunun karakteri'), t('Kitaplarda böyle bir kural yoktur, masa karar verir.'), [
         { value: 'with-player', rule: 'table', name: t('Oyuncuyla gider'), text: t('Karakter eşyası ve altınıyla oyuncusunun listesine döner. Savaş varsa savaş bitince gider.') },
         { value: 'stays', rule: 'table', name: t('Masada kalır'), text: t('Karakter partide sahipsiz kalır, isteyen oynar. Ayrılan ya da çıkarılan oyuncu karakterini kaybeder.') },

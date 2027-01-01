@@ -1,3 +1,4 @@
+import { hitDiceOf, levelIn } from '../class-parts.ts';
 import type { Ability } from '../abilities.ts';
 import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, SHILLELAGH_WEAPONS, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { SHOT_WITH, chargesOf, coins, isGearCharge, type MagicAmmo } from '../gear.ts';
@@ -178,7 +179,7 @@ import {
   WISH_SLOT,
   wishPrayed,
   wishReady,
-  runningBonus,
+  runningBonus, classSaveDc, levelAs, pactLeft, pactSlot, spellOf,
 } from './core.ts';
 import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
@@ -968,7 +969,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   if (attuned && hasFeature(actor, 'elemental-epitome') && oncePerTurn(actor, 'empowered-strikes')) extra(`1d${sheet.martialArtsDie || 6}`, damageType, 'Empowered Strikes');
   // Divine Fury: the first hit of each of a raging Zealot's turns burns with 1d6 plus half its level.
   if (hasFeature(actor, 'divine-fury') && raging(actor) && ownTurn && oncePerTurn(actor, 'divine-fury')) {
-    parts.push(rollDamage(ctx, { dice: '1d6', modifier: Math.floor(actor.level / 2), type: bestType(target, ['necrotic', 'radiant']), label: 'Divine Fury', critical: outcome.critical }));
+    parts.push(rollDamage(ctx, { dice: '1d6', modifier: Math.floor(levelAs(actor, 'barbarian') / 2), type: bestType(target, ['necrotic', 'radiant']), label: 'Divine Fury', critical: outcome.critical }));
   }
   // Superiority Dice: a maneuver that rides on the hit, and dice spent before it on a feint, a lunge, a Riposte.
   const maneuver = s.maneuver && MANEUVERS[s.maneuver] === 'hit' && superiority(actor) !== undefined ? s.maneuver : undefined;
@@ -1015,7 +1016,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const marked = target.effects.some((e) => e.id === 'hunters-mark' && e.sourceId === actor.id);
   if (marked) extra(markDice(actor), 'force', "Hunter's Mark");
   // Dreadful Strikes: a Fey Wanderer's weapon adds Psychic damage, which a creature takes once on a turn.
-  if (def && hasFeature(actor, 'dreadful-strikes') && oncePerTurn(target, 'dreadful-strikes')) extra(actor.level >= 11 ? '1d6' : '1d4', 'psychic', 'Dreadful Strikes');
+  if (def && hasFeature(actor, 'dreadful-strikes') && oncePerTurn(target, 'dreadful-strikes')) extra(levelAs(actor, 'ranger') >= 11 ? '1d6' : '1d4', 'psychic', 'Dreadful Strikes');
   if (def && effect(actor, 'divine-favor')) extra('1d4', 'radiant', 'Divine Favor');
   // Basic Poison on the blade or the arrowhead: it is spent on the first hit that cuts or pierces.
   if (def && effect(actor, 'coated') && (damageType === 'piercing' || damageType === 'slashing')) {
@@ -1045,7 +1046,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     extra('1d6', bestType(target, PACT_TYPES), 'Lifedrinker');
   }
   // Eldritch Smite: once per turn, a Pact Magic slot for 1d8 Force damage plus 1d8 per slot level, and the target falls Prone.
-  const smiteSlot = s.smite && pact && !actor.turn.smiteUsed ? lowestSlot(actor, 1) : undefined;
+  const smiteSlot = s.smite && pact && !actor.turn.smiteUsed ? pactSlot(actor) : undefined;
   if (smiteSlot !== undefined) {
     actor.turn.smiteUsed = true;
     actor.slots![smiteSlot - 1]! -= 1;
@@ -1088,7 +1089,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     }
     // Assassinate: in the first round, a Sneak Attack that hits adds the Rogue's level.
     if (hasFeature(actor, 'assassinate') && inCombat(ctx) && ctx.enc.round === 1) {
-      parts.push({ label: 'Assassinate', dice: `${actor.level}`, rolls: [], total: actor.level, type: profile.damageType });
+      parts.push({ label: 'Assassinate', dice: `${levelAs(actor, 'rogue')}`, rolls: [], total: levelAs(actor, 'rogue'), type: profile.damageType });
     }
   }
   if (stealthy && !effects.includes('stealth')) reveal(ctx, actor);
@@ -1171,7 +1172,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   }
   // Stalker's Flurry: the Dreadful Strike frightens those around its target, or opens an attack at another of them.
   if (dreadful === 'mass-fear') {
-    const dc = spellSaveDc(actor);
+    const dc = spellSaveDc(actor, 'ranger');
     for (const c of all(ctx.enc).filter((c) => hostile(actor, c) && isActive(c) && present(c) && within(ctx.enc, c, target, 10))) {
       if (!rollSave(ctx, c, 'wis', dc, { source: 'stalkers-flurry', against: ['frightened'] })) {
         addCondition(ctx, c, { id: 'frightened', source: 'stalkers-flurry', sourceId: actor.id, until: untilStartOfNextTurn(actor) });
@@ -1480,7 +1481,7 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, asked: E
     if (!hasInvocation(actor, 'eldritch-smite') || !pact) throw new RuleError('no-feature', 'Eldritch Smite rides on a hit with the pact weapon');
     if (unarmed !== 'damage') throw new RuleError('not-unarmed', 'A grapple or shove deals no hit to smite with');
     if (actor.turn.smiteUsed) throw new RuleError('once-per-turn', 'Eldritch Smite is once per turn');
-    if (lowestSlot(actor, 1) === undefined) throw new RuleError('no-slot', `${actor.name} has no Pact Magic slot left`);
+    if (pactSlot(actor) === undefined) throw new RuleError('no-slot', `${actor.name} has no Pact Magic slot left`);
   }
   if (cmd.dreadful) {
     if (!hasFeature(actor, 'dread-ambusher') || !def || unarmed !== 'damage') throw new RuleError('no-feature', 'Dreadful Strike rides on a weapon hit of a Gloom Stalker');
@@ -2431,7 +2432,7 @@ function emanate(ctx: Ctx, caster: Combatant, c: Combatant): boolean {
     const state = effect(caster, aura.id);
     if (!state || c.dead || !inEmanation(ctx.enc, caster, c, aura.feet)) continue;
     hit = true;
-    const saved = rollSave(ctx, c, 'wis', spellSaveDc(caster), { source: aura.id });
+    const saved = rollSave(ctx, c, 'wis', spellSaveDc(caster, caster.sheet?.spells.find((spell) => spell.index === aura.id)?.of), { source: aura.id });
     const part = rollDamage(ctx, { dice: `${state.value ?? 3}d${aura.sides}`, type: aura.type, label: aura.name });
     applyDamage(ctx, c, [part], { source: aura.name, sourceId: caster.id, halved: saved });
     if (aura.topples && !saved && !c.dead) {
@@ -2641,7 +2642,7 @@ function startOfTurnEffects(ctx: Ctx, c: Combatant): void {
   }
   // Avenging Angel: and in the aura of that one a Wisdom save, or it is Frightened for a minute or until it is hurt.
   const angel = c.dead ? undefined : inHostileAura(ctx.enc, c, 'avenging-angel');
-  if (angel && !c.conditions.some((state) => state.id === 'frightened' && state.source === 'avenging-angel') && !rollSave(ctx, c, 'wis', spellSaveDc(angel), { source: 'avenging-angel', against: ['frightened'], from: angel.id })) {
+  if (angel && !c.conditions.some((state) => state.id === 'frightened' && state.source === 'avenging-angel') && !rollSave(ctx, c, 'wis', spellSaveDc(angel, 'paladin'), { source: 'avenging-angel', against: ['frightened'], from: angel.id })) {
     addCondition(ctx, c, { id: 'frightened', source: 'avenging-angel', sourceId: angel.id, endsOnDamage: true, until: forOneMinute(angel) });
   }
   // Elder Champion: 10 Hit Points as each turn of the Paladin starts.
@@ -3123,7 +3124,7 @@ function spellThief(ctx: Ctx, caster: Combatant, rogue: Combatant, known: KnownS
   if (!wants(ctx, rogue, 'spell-thief', { when: 'spell', by: caster, target: rogue })) return false;
   rogue.reactionUsed = true;
   ctx.events.push({ type: 'feature', combatantId: rogue.id, feature: 'spell-thief', targets: [caster.id] });
-  if (rollSave(ctx, caster, 'int', spellSaveDc(rogue), { source: 'spell-thief' })) return false;
+  if (rollSave(ctx, caster, 'int', spellSaveDc(rogue, 'rogue'), { source: 'spell-thief' })) return false;
   const sheet = rogue.sheet!;
   if (known.level > (rogue.slots?.length ?? 0)) return true;
   rogue.resources!['spell-thief']! -= 1;
@@ -3168,7 +3169,7 @@ export const BEWITCHING = 'bewitching-magic';
 
 /** Overchannel fits the spell: an Evoker's own Wizard spell of level 1 or higher that deals damage. The slot it is cast with is the casting's to check. */
 export const overchannels = (actor: Combatant, known: KnownSpell): boolean =>
-  hasFeature(actor, 'overchannel') && known.source === 'class' && known.level >= 1 && known.level <= 5 && known.harms === true;
+  hasFeature(actor, 'overchannel') && known.source === 'class' && spellOf(known, 'wizard') && known.level >= 1 && known.level <= 5 && known.harms === true;
 
 /** The d12s of Necrotic damage the next Overchannel costs the Wizard for each level of the slot: none the first time, then 2, 3, ... */
 export const overchannelDice = (actor: Combatant): number => {
@@ -3593,7 +3594,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   // to the Cleric or a creature within 60 feet: whoever has fewer than that and is hurt the most.
   const vitality = 2 * Math.max(0, mod(actor, 'wis'));
   const stung = ctx.events.slice(before).some((event) => event.type === 'damage' && event.sourceId === actor.id && event.amount > 0);
-  if (known.level === 0 && known.source === 'class' && stung && vitality > 0 && actor.sheet?.blessedStrikes === 'potent-spellcasting' && hasFeature(actor, 'improved-blessed-strikes')) {
+  if (known.level === 0 && known.source === 'class' && spellOf(known, 'cleric') && stung && vitality > 0 && actor.sheet?.blessedStrikes === 'potent-spellcasting' && hasFeature(actor, 'improved-blessed-strikes')) {
     const needy = all(ctx.enc)
       .filter((c) => !hostile(actor, c) && isActive(c) && (c.tempHp ?? 0) < vitality && within(ctx.enc, actor, c, 60))
       .sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
@@ -3853,7 +3854,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendBonus(ctx, actor);
       spendResource(actor, 'second-wind', 'Second Wind');
       note([]);
-      heal(ctx, actor, ctx.rng.die(10) + actor.level, { source: 'Second Wind', sourceId: actor.id });
+      heal(ctx, actor, ctx.rng.die(10) + levelAs(actor, 'fighter'), { source: 'Second Wind', sourceId: actor.id });
       // Tactical Shift: half the Speed in extra movement that provokes no Opportunity Attacks.
       if (hasFeature(actor, 'tactical-shift')) safeStep(ctx, actor);
       return;
@@ -4021,7 +4022,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       takeForm(ctx, actor, form);
       settle(ctx.enc, actor);
       // Circle Forms: three times the Druid level in place of once.
-      grantTempHp(ctx, actor, actor.level * (hasFeature(actor, 'circle-forms') ? 3 : 1), 'Wild Shape');
+      grantTempHp(ctx, actor, levelAs(actor, 'druid') * (hasFeature(actor, 'circle-forms') ? 3 : 1), 'Wild Shape');
       return;
     }
     case 'wild-companion': {
@@ -4070,8 +4071,8 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendAction(ctx, actor, true);
       spendResource(actor, 'wild-shape', 'Wild Shape');
       note(chosen.map((target) => target.id));
-      const dice = `${actor.level >= 14 ? 4 : actor.level >= 10 ? 3 : 2}d6`;
-      if (foes.length > 0) blast(foes, { name: "Land's Aid", source: 'lands-aid', ability: 'con', dc: spellSaveDc(actor) }, dice, 'necrotic', at);
+      const dice = `${levelAs(actor, 'druid') >= 14 ? 4 : levelAs(actor, 'druid') >= 10 ? 3 : 2}d6`;
+      if (foes.length > 0) blast(foes, { name: "Land's Aid", source: 'lands-aid', ability: 'con', dc: spellSaveDc(actor, 'druid') }, dice, 'necrotic', at);
       const healed = chosen.find((target) => !hostile(actor, target)) ?? caught
         .filter((c) => !hostile(actor, c) && !c.dead && c.hp < c.hpMax)
         .sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
@@ -4119,16 +4120,17 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       need(hasFeature(actor, 'magical-cunning'));
       if (inCombat(ctx)) throw new RuleError('too-slow', 'Magical Cunning is a rite of one minute');
       // Half of the Pact Magic slots, rounded up, come back. Eldritch Master: all of them.
-      const max = sheet.spellcasting?.slotsMax ?? [];
-      const level = max.findLastIndex((count) => count > 0);
-      const missing = (max[level] ?? 0) - (actor.slots?.[level] ?? 0);
+      const { pact, slotsMax = [] } = sheet.spellcasting ?? {};
+      const level = pact ? pact.level - 1 : slotsMax.findLastIndex((count) => count > 0);
+      const max = pact ? pact.slots : (slotsMax[level] ?? 0);
+      const missing = pact ? max - pactLeft(actor) : max - (actor.slots?.[level] ?? 0);
       if (missing < 1) throw new RuleError('full', `${actor.name} has every Pact Magic slot`);
       spendResource(actor, 'magical-cunning', 'Magical Cunning');
-      actor.slots![level]! += hasFeature(actor, 'eldritch-master') ? missing : Math.min(missing, Math.ceil(max[level]! / 2));
+      actor.slots![level]! += hasFeature(actor, 'eldritch-master') ? missing : Math.min(missing, Math.ceil(max / 2));
       return note([]);
     }
     case 'divine-spark': {
-      need(hasFeature(actor, 'channel-divinity') && sheet.classId === 'cleric');
+      need(levelIn(sheet, 'cleric') >= 2);
       const target = targets[0];
       if (!target || target.id === actor.id) throw new RuleError('no-target', 'Divine Spark needs another creature as its target');
       within30(target);
@@ -4139,15 +4141,16 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
-      const count = actor.level >= 18 ? 4 : actor.level >= 13 ? 3 : actor.level >= 7 ? 2 : 1;
+      const reached = levelAs(actor, 'cleric');
+      const count = reached >= 18 ? 4 : reached >= 13 ? 3 : reached >= 7 ? 2 : 1;
       if (choice === 'heal') return void heal(ctx, target, rollHealing(ctx, target, `${count}d8`, 'Divine Spark', false, actor) + mod(actor, 'wis'), { source: 'Divine Spark', sourceId: actor.id });
       const part = rollDamage(ctx, { dice: `${count}d8`, modifier: mod(actor, 'wis'), type: choice === 'necrotic' ? 'necrotic' : 'radiant', label: 'Divine Spark' });
-      const saved = rollSave(ctx, target, 'con', sheet.spellcasting?.saveDc ?? 10, { source: 'divine-spark' });
+      const saved = rollSave(ctx, target, 'con', classSaveDc(actor, 'cleric'), { source: 'divine-spark' });
       applyDamage(ctx, target, [part], { source: 'Divine Spark', sourceId: actor.id, halved: saved });
       return;
     }
     case 'turn-undead': {
-      need(hasFeature(actor, 'channel-divinity') && sheet.classId === 'cleric');
+      need(levelIn(sheet, 'cleric') >= 2);
       spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       const undead = all(ctx.enc).filter((c) => c.creatureType === 'undead' && hostile(actor, c) && isActive(c) && within(ctx.enc, c, actor, 30));
@@ -4157,7 +4160,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         ? rollDamage(ctx, { dice: `${Math.max(1, mod(actor, 'wis'))}d8`, type: 'radiant', label: 'Sear Undead' })
         : undefined;
       for (const target of undead) {
-        if (rollSave(ctx, target, 'wis', sheet.spellcasting?.saveDc ?? 10, { source: 'turn-undead', against: ['frightened'] })) continue;
+        if (rollSave(ctx, target, 'wis', classSaveDc(actor, 'cleric'), { source: 'turn-undead', against: ['frightened'] })) continue;
         if (sear) applyDamage(ctx, target, [{ ...sear, rolls: [...sear.rolls] }], { source: 'Sear Undead', sourceId: actor.id });
         if (target.dead) continue;
         const turned = { source: 'turn-undead', sourceId: actor.id, endsOnDamage: true, until: forOneMinute(actor) };
@@ -4170,7 +4173,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     case 'preserve-life': {
       need(hasFeature(actor, 'preserve-life'));
       if (targets.length === 0) throw new RuleError('no-target', 'Preserve Life needs at least one Bloodied creature');
-      const pool = 5 * actor.level;
+      const pool = 5 * levelAs(actor, 'cleric');
       const amounts = cmd.amounts ?? targets.map((_, i) => Math.floor(pool / targets.length) + (i < pool % targets.length ? 1 : 0));
       if (amounts.length !== targets.length || amounts.some((n) => !Number.isInteger(n) || n < 0)) {
         throw new RuleError('invalid-amounts', 'Give one whole number of Hit Points per target');
@@ -4193,6 +4196,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       need(hasFeature(actor, 'rage'));
       if (!inCombat(ctx)) throw new RuleError('not-in-combat', 'Rage is entered in a fight');
       const running = effect(actor, 'rage');
+      if (!running && actor.heavyArmor) throw new RuleError('heavy-armor', `${actor.name} cannot rage in Heavy armor`);
       // Persistent Rage: the Rage needs nothing to go on, so there is nothing to keep going.
       if (running && !running.until) throw new RuleError('raging', `${actor.name} is raging already`);
       spendBonus(ctx, actor);
@@ -4212,7 +4216,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       actor.turn.once.push('rage');
       if (animal === 'eagle') dashAway(ctx, actor);
       // Vitality of the Tree, Vitality Surge: the Barbarian's level in Temporary Hit Points as the Rage begins.
-      if (hasFeature(actor, 'vitality-of-the-tree')) grantTempHp(ctx, actor, actor.level, 'Vitality of the Tree');
+      if (hasFeature(actor, 'vitality-of-the-tree')) grantTempHp(ctx, actor, levelAs(actor, 'barbarian'), 'Vitality of the Tree');
       if (hasFeature(actor, 'mindless-rage')) removeConditions(ctx, actor, (state) => state.id === 'charmed' || state.id === 'frightened');
       // Instinctive Pounce: half the Speed in movement as part of entering the Rage.
       if (hasFeature(actor, 'instinctive-pounce')) actor.turn.movement += Math.floor(effectiveSpeed(actor) / 2);
@@ -4334,7 +4338,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (actor.turn.once.includes(HURLING)) throw new RuleError('running', `${actor.name} has called on Hurl Through Hell already`);
       // A spent use is bought back with a Pact Magic slot.
       if (resource(actor, HURLING) < 1) {
-        const slot = lowestSlot(actor, 1);
+        const slot = pactSlot(actor);
         if (slot === undefined) throw new RuleError('no-uses', `${actor.name} has no Hurl Through Hell left, and no Pact Magic slot to restore it`);
         actor.slots![slot - 1]! -= 1;
         actor.resources![HURLING] = 1;
@@ -4395,7 +4399,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
-      const dc = spellSaveDc(actor);
+      const dc = spellSaveDc(actor, 'paladin');
       for (const target of targets) {
         if (rollSave(ctx, target, 'str', dc, { source: 'natures-wrath', against: ['restrained'] })) continue;
         addCondition(ctx, target, { id: 'restrained', source: 'natures-wrath', sourceId: actor.id, save: { ability: 'str', dc }, until: forOneMinute(actor) });
@@ -4408,7 +4412,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note(caught.map((c) => c.id));
-      blast(caught, { name: 'Radiance of the Dawn', source: 'radiance-of-the-dawn', ability: 'con', dc: spellSaveDc(actor) }, `2d10+${actor.level}`, 'radiant');
+      blast(caught, { name: 'Radiance of the Dawn', source: 'radiance-of-the-dawn', ability: 'con', dc: spellSaveDc(actor, 'cleric') }, `2d10+${levelAs(actor, 'cleric')}`, 'radiant');
       return;
     }
     case 'patient-defense': {
@@ -4638,7 +4642,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       return;
     }
     case 'divine-sense': {
-      need(hasFeature(actor, 'channel-divinity') && sheet.classId === 'paladin');
+      need(levelIn(sheet, 'paladin') >= 3);
       spendBonus(ctx, actor);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       // What the Paladin senses is for the GM to say.
@@ -4667,7 +4671,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
       for (const target of targets) {
-        if (rollSave(ctx, target, 'wis', sheet.spellcasting?.saveDc ?? 10, { source: 'abjure-foes', against: ['frightened'] })) continue;
+        if (rollSave(ctx, target, 'wis', classSaveDc(actor, 'paladin'), { source: 'abjure-foes', against: ['frightened'] })) continue;
         const frightened = addCondition(ctx, target, { id: 'frightened', source: 'abjure-foes', sourceId: actor.id, endsOnDamage: true, until: forOneMinute(actor) });
         if (frightened) addEffect(ctx, target, { id: 'abjured', sourceId: actor.id, until: forOneMinute(actor) });
       }
@@ -4714,7 +4718,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         case 'rally': {
           const friend = ally();
           spendBonus(ctx, actor);
-          grantTempHp(ctx, friend, rollSuperiority(ctx, actor, id, [friend.id]) + Math.floor(actor.level / 2), 'Rally');
+          grantTempHp(ctx, friend, rollSuperiority(ctx, actor, id, [friend.id]) + Math.floor(levelAs(actor, 'fighter') / 2), 'Rally');
           return;
         }
         case 'bait-and-switch': {
@@ -4773,7 +4777,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendResource(actor, resource(actor, 'beguiling-magic') > 0 ? 'beguiling-magic' : 'bardic-inspiration', 'Beguiling Magic');
       actor.turn.beguiling = false;
       note();
-      const dc = spellSaveDc(actor);
+      const dc = spellSaveDc(actor, 'bard');
       if (!rollSave(ctx, target, 'wis', dc, { source: 'beguiling-magic', against: [condition] })) {
         addCondition(ctx, target, { id: condition, source: 'beguiling-magic', sourceId: actor.id, save: { ability: 'wis', dc }, until: forOneMinute(actor) });
       }
@@ -4888,7 +4892,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         addEffect(ctx, actor, { id: 'wrath-of-the-sea', sourceId: actor.id });
       }
       note();
-      if (target && !rollSave(ctx, target, 'con', spellSaveDc(druid!), { source: 'wrath-of-the-sea' })) {
+      if (target && !rollSave(ctx, target, 'con', spellSaveDc(druid!, 'druid'), { source: 'wrath-of-the-sea' })) {
         applyDamage(ctx, target, [rollDamage(ctx, { dice: `${Math.max(1, mod(druid!, 'wis'))}d6`, type: 'cold', label: 'Wrath of the Sea' })], { source: 'Wrath of the Sea', sourceId: actor.id });
         if (!target.dead && largeOrSmaller(target)) shove(ctx, target, actor, 15);
       }
@@ -4919,12 +4923,12 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       note();
       // Clairvoyant Combatant: an enemy bound this way saves or fights the Warlock at a loss. Out of uses, a Pact Magic slot pays.
       if (!hasFeature(actor, 'clairvoyant-combatant') || !hostile(actor, target)) return;
-      const slot = resource(actor, 'clairvoyant-combatant') < 1 && cmd.choice === 'slot' ? lowestSlot(actor, 1) : undefined;
+      const slot = resource(actor, 'clairvoyant-combatant') < 1 && cmd.choice === 'slot' ? pactSlot(actor) : undefined;
       if (resource(actor, 'clairvoyant-combatant') < 1 && slot === undefined) return;
       if (slot === undefined) actor.resources!['clairvoyant-combatant']! -= 1;
       else giveUpSlot(actor, slot);
       for (const other of all(ctx.enc)) removeEffects(ctx, other, (e) => e.id === 'clairvoyant' && e.sourceId === actor.id);
-      if (!rollSave(ctx, target, 'wis', spellSaveDc(actor), { source: 'clairvoyant-combatant' })) addEffect(ctx, target, { id: 'clairvoyant', sourceId: actor.id });
+      if (!rollSave(ctx, target, 'wis', spellSaveDc(actor, 'warlock'), { source: 'clairvoyant-combatant' })) addEffect(ctx, target, { id: 'clairvoyant', sourceId: actor.id });
       return;
     }
     case 'elemental-attunement': {
@@ -5192,9 +5196,10 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (target.id !== actor.id) within30(target);
       if (!target.sheet || (target.hitDice ?? 0) < 1) throw new RuleError('no-uses', `${target.name} has no Hit Point Dice left`);
       spendAction(ctx, actor);
+      const die = hitDiceOf(target.sheet).at(-target.hitDice!)!;
       target.hitDice = target.hitDice! - 1;
       note([target.id]);
-      heal(ctx, target, rollDamage(ctx, { dice: `1d${target.sheet.hitDie}`, modifier: actor.proficiencyBonus, type: 'radiant', label: 'Battle Medic', rerollOnes: true }).total, { source: 'Battle Medic', sourceId: actor.id });
+      heal(ctx, target, rollDamage(ctx, { dice: `1d${die}`, modifier: actor.proficiencyBonus, type: 'radiant', label: 'Battle Medic', rerollOnes: true }).total, { source: 'Battle Medic', sourceId: actor.id });
       return;
     }
     case 'inspiring-smite': {
@@ -5209,7 +5214,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       actor.turn.once = actor.turn.once.filter((id) => id !== SMITTEN);
       note(chosen.map((target) => target.id));
       // 2d8 plus the Paladin's level, split as the command says, or evenly with what is left over going to the first.
-      const total = ctx.rng.die(8) + ctx.rng.die(8) + actor.level;
+      const total = ctx.rng.die(8) + ctx.rng.die(8) + levelAs(actor, 'paladin');
       const asked = cmd.amounts?.length === chosen.length && cmd.amounts.every((amount) => Number.isInteger(amount) && amount >= 0) && cmd.amounts.reduce((sum, amount) => sum + amount, 0) <= total ? cmd.amounts : undefined;
       chosen.forEach((target, i) => grantTempHp(ctx, target, asked?.[i] ?? Math.floor(total / chosen.length) + (i < total % chosen.length ? 1 : 0), 'Inspiring Smite'));
       return;
@@ -5302,7 +5307,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       note(caught.map((c) => c.id));
       teleport(ctx, actor, cmd.at, { feet: 120, sight: true });
       // Everyone within 30 feet of the space it left: 3d10 Force damage and a pull straight toward that space, or half the damage on a save.
-      const failed = burst(ctx, actor, caught, [rollDamage(ctx, { dice: '3d10', type: 'force', label: 'Warping Implosion' })], { name: 'Warping Implosion', source: 'warping-implosion', ability: 'str', dc: spellSaveDc(actor), onSuccess: 'half', ...(left ? { at: left } : {}) });
+      const failed = burst(ctx, actor, caught, [rollDamage(ctx, { dice: '3d10', type: 'force', label: 'Warping Implosion' })], { name: 'Warping Implosion', source: 'warping-implosion', ability: 'str', dc: spellSaveDc(actor, 'sorcerer'), onSuccess: 'half', ...(left ? { at: left } : {}) });
       if (left) for (const c of failed) if (!c.dead) draw(ctx, c, left, 30, 'Warping Implosion');
       return;
     }

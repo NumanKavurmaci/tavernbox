@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { t, tx } from '../i18n.ts';
-import type { PartyMember, RoundStatus } from '../model.ts';
+import { classText, type PartyMember, type RoundStatus } from '../model.ts';
 import { classIcon, conditionIcon, Icon } from './Icon.tsx';
 
 const RING_RADIUS = 25;
@@ -45,7 +45,7 @@ function Portrait({ member }: { member: PartyMember }) {
 
 function summary(member: PartyMember, collecting: boolean): string {
   const notes = [...member.conditions, turnNote(member, collecting)].filter(Boolean);
-  return [`${member.name}, ${member.species} ${member.className} ${member.level}, ${t('Sağlık Puanı')} ${member.hp.current}/${member.hp.max}, ${t('Zırh Sınıfı')} ${member.armorClass}`, ...notes].join(', ');
+  return [`${member.name}, ${member.species} ${classText(member)}, ${t('Sağlık Puanı')} ${member.hp.current}/${member.hp.max}, ${t('Zırh Sınıfı')} ${member.armorClass}`, ...notes].join(', ');
 }
 
 /** The rest of the party loses a companion, so it asks once more. */
@@ -115,7 +115,7 @@ function MemberCard(props: {
           {member.isMe && <span className="member-you">{t('sen')}</span>}
         </div>
         <div className="member-class">
-          {member.species} {member.className} {member.level}
+          {member.species} {classText(member)}
         </div>
         <div className="member-stats">
           {t('Sağlık Puanı')} {member.hp.current}/{member.hp.max}

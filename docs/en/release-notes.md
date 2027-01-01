@@ -4,7 +4,7 @@
 
 ## Next version
 
-Rules put right before the beta, and new table settings, every one of them optional.
+Characters of several classes, rules put right before the beta, and new table settings.
 
 - An answer that comes late no longer answers the question after it, so no Reaction is spent without asking.
 - A Versatile weapon is held in both hands when they are free, in an Opportunity Attack too.
@@ -24,6 +24,10 @@ Rules put right before the beta, and new table settings, every one of them optio
   worth.
 - New setting "Ready action", off by default: an attack or a spell is held back, and its player is asked to use it with
   their Reaction when an enemy comes within reach, attacks or casts a spell.
+- New setting "Several classes (Multiclass)", on by default: a character that levels up can take the new level in another
+  class when the primary abilities of both are 13 or higher. Spell slots, proficiencies and Hit Dice come together by the
+  2024 rules, and the spells of each class are prepared apart. With the setting off, characters go on in the classes they
+  have.
 - The first start of a new version keeps a copy of the saves in `data/backups`. A save from a newer version is not opened.
 - When the AI GM falls silent the table says why. A page that breaks says what to do, logs are kept, and the setup panel
   writes a file to send with "Report a problem" that holds no keys.

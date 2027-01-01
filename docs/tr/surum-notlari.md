@@ -4,7 +4,7 @@
 
 ## Sıradaki sürüm
 
-Beta öncesi kural düzeltmeleri ve hepsi isteğe bağlı yeni masa ayarları.
+Birden çok sınıf, beta öncesi kural düzeltmeleri ve yeni masa ayarları.
 
 - Sırası gelmeden sorulan bir soruya verilen yanıt artık ardından gelen soruyu yanıtlamıyor; Reaksiyon sorulmadan
   harcanmıyor.
@@ -28,6 +28,9 @@ Beta öncesi kural düzeltmeleri ve hepsi isteğe bağlı yeni masa ayarları.
   ya da büyü yapınca oyuncuya soruluyor ve Reaksiyonla kullanılıyor.
 - Yeni sürüm ilk açılışında kayıtların bir kopyasını `data/backups` klasörüne koyuyor. Daha yeni bir sürümün kaydı
   açılmıyor.
+- Yeni ayar "Birden çok sınıf (Multiclass)", açık gelir: seviye atlayan karakter, ana kabiliyetler en az 13 ise yeni
+  seviyesini başka bir sınıfta alabiliyor. Büyü Haneleri, Yeterlilikler ve Sağlık Zarları 2024 kurallarına göre
+  birleşiyor; her sınıfın büyüsü ayrı hazırlanıyor. Ayar kapanırsa karakterler sahip oldukları sınıflarda ilerliyor.
 - Yapay zekâ GM susunca masa nedenini söylüyor. Bozulan sayfa ne yapılacağını yazıyor, günlükler saklanıyor, kurulum
   paneli "Sorun bildir" ile içinde anahtar olmayan bir dosya hazırlıyor.
 - Kurulum paneli yeni sürüm çıkınca haber veriyor. `UPDATE_CHECK=off` bunu kapatıyor.
