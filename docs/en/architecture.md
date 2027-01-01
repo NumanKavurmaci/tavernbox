@@ -172,6 +172,7 @@ are apart need a separate tool to talk.
 
 - A player as the GM is new and has been tried less than the AI.
 - The engine simplifies some class features, spells and monster abilities.
-- Actions are not collected: each message starts its own GM turn.
+- Each message starts its own GM turn, unless the table turns on collecting actions. A local model then still answers the
+  collected lines one after another.
 - The AI can still narrate something that did not happen. The state stays correct, but the text and
   the screen may disagree.

@@ -1,7 +1,8 @@
 import { seededRng } from '@dnd/rules-engine';
 import { DEFAULT_TABLE_SETTINGS, type TableSettings, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { config } from './config.ts';
 import { EventLog } from './event-log.ts';
 import { Game, SETTINGS_KEY } from './game.ts';
 import { buildTurnPrompt } from './gm/prompt.ts';
@@ -163,6 +164,43 @@ describe('collecting the actions of a party', () => {
     seats.ada.say({ type: 'action', text: 'I listen at the door.' });
     seats.bora.drop();
     expect(sit(bora, ids.lira).last('round')!.round).toMatchObject({ said: [{ characterId: ids.maren }], mine: null });
+  });
+
+  describe('with a model on this computer', () => {
+    const { provider } = config.gm;
+    beforeEach(() => void Object.assign(config.gm, { provider: 'local' }));
+    afterEach(() => void Object.assign(config.gm, { provider }));
+    const spoken = ({ seats }: ReturnType<typeof table>): void => {
+      seats.ada.say({ type: 'action', text: 'I listen at the door.' });
+      seats.bora.say({ type: 'action', text: 'I lift the bar.' });
+      seats.cem.say({ type: 'action', text: 'I hold the lamp.' });
+    };
+
+    it('has each line answered in a turn of its own, in the order they were said', async () => {
+      const at = table();
+      spoken(at);
+      for (let turn = 0; turn < 4; turn += 1) await settled();
+      expect(at.answered).toEqual([['I listen at the door.'], ['I listen at the door.', 'I lift the bar.'], ['I listen at the door.', 'I lift the bar.', 'I hold the lamp.']]);
+      expect(at.seats.ada.last('gm_status')).toMatchObject({ busy: false });
+    });
+
+    it('keeps the lines no turn is left for', async () => {
+      const at = table({ gatherActions: 120, gmTurnsPerDay: 50 });
+      for (let turn = 0; turn < 49; turn += 1) at.game.countGmTurn(0);
+      spoken(at);
+      for (let turn = 0; turn < 4; turn += 1) await settled();
+      expect(at.answered).toHaveLength(1);
+      expect(at.said()).toEqual(['I listen at the door.', 'I lift the bar.', 'I hold the lamp.']);
+    });
+
+    it('tells a spell that was cast first, and then the others', async () => {
+      const at = table();
+      at.seats.ada.say({ type: 'action', text: 'I listen at the door.' });
+      at.seats.cem.say({ type: 'action', text: 'I cast Mage Armor on myself.', cast: { spell: 'mage-armor', targets: [at.ids.tavi] } });
+      at.seats.ada.say({ type: 'round', do: 'proceed' });
+      for (let turn = 0; turn < 4; turn += 1) await settled();
+      expect(at.answered).toEqual([['I cast Mage Armor on myself.'], ['I cast Mage Armor on myself.', 'I listen at the door.']]);
+    });
   });
 
   it('asks the GM to resolve them together', () => {

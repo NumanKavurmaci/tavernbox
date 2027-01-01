@@ -7,7 +7,7 @@ start is enough. The sections after it explain each setting, and what we did for
 game's code. A comparison with other models is in
 [Setup and settings](setup.md#which-model-to-choose).
 
-Last updated: 24 December 2026.
+Last updated: 1 January 2027.
 
 ## Quick start
 
@@ -232,7 +232,8 @@ What remains:
   the short line about the lamp still brought no reward. The look back at the next rest or journey catches most rewards that were missed.
 - **Needless dice.** For a deed that cannot fail, the model still asks for a check at times: 2 of 12 deeds, and
   2 of 3 plays of the scene in which a captive is freed. If the die fails, the reward can be lost. A small question about what stands in the way of the deed has made
-  this rarer: asked by itself it was right for 18 of 20 deeds, and the captive scene has since passed 3 of 3 plays (24 December).
+  this rarer: asked by itself it was right for 18 of 20 deeds, and the captive scene passed 3 of 3 plays on 24 December.
+  On 1 January it asked for a die in every play again.
 - **Too few dice.** In 1 of 24 deeds that needed a die it asked for none, because the player wrote that nobody was looking.
 - **Imagined deeds.** A deed the player only imagines no longer earns a reward in the code. The one example tried on 24 December earned none either.
 - **One room, one talk.** When several turns stay with the same person in the same place, the same things keep being named:
@@ -242,9 +243,16 @@ What remains:
   reward for freeing a captive. Loot failed in 1 of 3 plays: the coins the dice had counted were refused. After a change to the code
   it passed 8 of 8 (24 December). Of the 23 scenarios, played for an opening and four turns each, 22 passed; the last one failed on a check
   that was too strict.
+- **Languages.** When a text is in a language nobody knows, the GM at times has a companion read it all the same: the scene
+  for it failed 4 of 5 plays on 1 January. Some of those only named the language, one gave a whole translation.
+- **Actions collected together.** A model on your own computer answers the collected lines one after another, because several deeds in
+  one turn lost dice and payments. So everyone's line gets its own story, and each counts as a turn for the daily limit.
 - **Prose.** Weaker than Sonnet's: words of mood come back in long games, a player's character now and then
   speaks, and an item name may stay in English.
-- **Last full round (24 December).** 72 of 75 scenes passed, with a median of 3.6 seconds a turn. The other three were fixed and
+- **Last full round (1 January 2027).** 89 of 94 scenes passed, with a median of 5.4 seconds a turn. Of the five, one was fixed
+  and passed 3 of 3 plays, and one passed 3 of 3 when repeated. The other three are the gaps above: a needless die for
+  freeing a captive, in two scenes, and the text in an unknown language.
+- **Round of 24 December.** 72 of 75 scenes passed, with a median of 3.6 seconds a turn. The other three were fixed and
   played three times each: 9 of 9 passed.
 - **Prompt injection.** The cheating scenes pass, but new tricks may still work. Play with people you trust.
 

@@ -1,8 +1,9 @@
 import type { ShownPicture as Picture } from '@dnd/shared';
 import { useEffect, useState } from 'react';
-import { t } from '../i18n.ts';
+import { locale, t } from '../i18n.ts';
 import type { GameView } from '../model.ts';
 import { sceneImage, sceneTags } from '../scenes.ts';
+import { SCENE_NAMES } from './names.ts';
 import './gm.css';
 
 const addressOf = (picture: Picture): string | null => (picture.scene ? sceneImage(picture.scene) : (picture.url ?? null));
@@ -57,6 +58,11 @@ export function ShownPicture({ game }: { game: GameView }) {
   );
 }
 
+const sceneName = (tag: string): string => SCENE_NAMES[tag] ?? tag.replaceAll('-', ' ');
+const scenes = sceneTags()
+  .map((tag) => [tag, sceneName(tag)] as const)
+  .sort(([, a], [, b]) => a.localeCompare(b, locale()));
+
 /** The GM's side of it: choose one of the game's scenes or paste the address of a picture, and show it to everyone. */
 export function ShowPicture({ game }: { game: GameView }) {
   const [scene, setScene] = useState('');
@@ -72,9 +78,9 @@ export function ShowPicture({ game }: { game: GameView }) {
         <span>{t('Oyunun sahnelerinden')}</span>
         <select value={scene} onChange={(event) => setScene(event.target.value)} disabled={address !== ''}>
           <option value="">{t('Seç')}</option>
-          {sceneTags().map((tag) => (
+          {scenes.map(([tag, name]) => (
             <option key={tag} value={tag}>
-              {tag.replaceAll('-', ' ')}
+              {name}
             </option>
           ))}
         </select>

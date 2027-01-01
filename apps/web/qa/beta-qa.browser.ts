@@ -38,3 +38,40 @@ it('the four vitals of a character stand in one row or two and two', async () =>
     expect([2, 4]).toContain(await vitals.evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(' ').length));
   }
 });
+
+for (const [screen, options] of [['wide', { viewport: { width: 1366, height: 800 } }], ['phone', PHONE]] as const) {
+  it(`long names in the order of turns lie neither over one another nor over the distance (${screen})`, async () => {
+    const table = await seat({ lira: 'Pıtır Balyalanoğulları', maren: 'Seyyahhan Tüccaroğlu', korg: 'Vızvız Çarkçıoğulları', tavi: 'Gökçenaz Demirkıran' });
+    const page = await table.look(table.players[0]!.user, options);
+    await table.fight([page, ...(await Promise.all(table.players.slice(1).map(({ user }) => table.look(user))))]);
+    await page.locator('.bt-row').nth(4).waitFor();
+    // A font as wide as some computers have.
+    if (screen === 'wide') await page.evaluate(() => document.documentElement.style.setProperty('--ui', "'DejaVu Sans', Verdana"));
+    await page.waitForTimeout(500);
+    // On a phone a word longer than its place goes on in the next line.
+    const wrong = await page.locator('.bt-row').evaluateAll((rows, whole) => {
+      const found: string[] = [];
+      const texts = rows.flatMap((row, at) => {
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        const own: { at: number; text: string; rects: DOMRect[] }[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const { 0: word, index } of (node.nodeValue ?? '').matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + word.length);
+            const rects = [...range.getClientRects()].filter(({ width, height }) => width > 1 && height > 1);
+            if (whole && new Set(rects.map(({ top }) => Math.round(top))).size > 1) found.push(`broken: ${word}`);
+            own.push({ at, text: word, rects });
+          }
+        }
+        return own;
+      });
+      for (const [i, a] of texts.entries()) for (const b of texts.slice(i + 1)) {
+        const over = a.rects.some((one) => b.rects.some((two) => one.left < two.right - 2 && two.left < one.right - 2 && one.top < two.bottom - 4 && two.top < one.bottom - 4));
+        if (over) found.push(`${a.text} (${a.at}) over ${b.text} (${b.at})`);
+      }
+      return found;
+    }, screen === 'wide');
+    expect(wrong).toEqual([]);
+  });
+}

@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
-## Next version
+## 1.1.0 Beta (1 January 2027)
 
 Characters of several classes, rules put right before the beta, and new table settings.
 
@@ -37,7 +37,14 @@ Characters of several classes, rules put right before the beta, and new table se
 - Wild Shape keeps the Unarmored Defense, the extra speed, the Extra Attack and the Reckless Attack another class gives.
   Shillelagh uses the ability of the class that knows it.
 - The time limit of the AI GM stands still while it waits for a player to roll, and a stopped turn asks for no more rolls.
+- With a model on your own computer as the GM: collected actions are answered one after another, so no die or payment is lost.
+  In a fight it tells the right Hit Points, a sale over the counter goes through, sums in SP are paid as SP, and a
+  present is given as the thing and not as coins. Stopping it leaves no work behind on the graphics card.
 - On the map, the distance to a target no longer covers its name, and names on the last row are not cut off.
+- With spell components on, a Warrior of Shadow casts the Darkness of Shadow Arts without any. So do Psychic Spells,
+  Telekinetic, Telekinetic Master and an Illusionist's illusions, as far as the book frees them.
+- Long names in the order of turns stay whole, and no longer lie over one another on a phone.
+- The scenes a Game Master can put on the table are listed in the language of the table.
 
 ## 1.0.14 Alpha (1 January 2027)
 

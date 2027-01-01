@@ -42,7 +42,7 @@ async function launch(): Promise<Browser> {
 const BUILDS = { ...SAMPLE_BUILDS, korg: hero('korg', 1).build, herald: { ...SAMPLE_BUILDS.maren, preparedSpells: ['command', 'bless', 'cure-wounds', 'healing-word'] } };
 type Built = keyof typeof BUILDS;
 
-/** `heroes`: who plays, by the sample build and the name it goes by; the first is Ada's, the second Bora's. `plays`: what this table has otherwise than the rest, whose Game Master is a player and whose enemies the game plays. `serves`: where the table is reached from outside, and its language. */
+/** `heroes`: who plays, by the sample build and the name it goes by; the first is Ada's, the second Bora's, then Cem's and Deniz's. `plays`: what this table has otherwise than the rest, whose Game Master is a player and whose enemies the game plays. `serves`: where the table is reached from outside, and its language. */
 export async function openTable(browser: Browser, heroes: Partial<Record<Built, string>> = { lira: 'Lira' }, plays: Partial<TableSettings> = {}, serves: { publicUrl?: string; language?: Language } = {}) {
   if (!existsSync(DIST)) throw new Error('Run `pnpm build` first: these tests look at the built game');
   const app = await buildApp({ database: ':memory:', webOrigins: [], logger: false, openTables: true, webDistPath: DIST, rng: seededRng(7), language: serves.language ?? 'tr', ...(serves.publicUrl ? { publicUrl: () => serves.publicUrl } : {}) });
@@ -56,7 +56,7 @@ export async function openTable(browser: Browser, heroes: Partial<Record<Built, 
 
   const players: Array<{ user: TestPlayer; characterId: string; build: Built }> = [];
   for (const [index, [build, name]] of (Object.entries(heroes) as Array<[Built, string]>).entries()) {
-    const user = ['Ada', 'Bora'][index]!;
+    const user = ['Ada', 'Bora', 'Cem', 'Deniz'][index]!;
     const player = await newPlayer(app, user);
     await joinParty(gm, player, partyId);
     const seat = await player.sit(`${base.replace('http', 'ws')}/ws`, partyId);

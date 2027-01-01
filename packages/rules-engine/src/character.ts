@@ -335,6 +335,8 @@ export interface KnownSpell {
   harms?: true;
   /** It has no Verbal component, or comes from an item: it can be cast where nothing sounds (Silence). */
   unspoken?: true;
+  /** The components a feature of the character casts it without, out of "VSM"; see `waivedComponents`. */
+  waives?: string;
   /** Resource that allows one casting without a spell slot. */
   freeCast?: string;
   /** A second way to cast it without a slot, from another source: spent before `freeCast` (Magic Initiate's Shield of Faith next to War God's Blessing). */
@@ -814,6 +816,21 @@ function spellAs(index: string, ability: Ability, source: KnownSpell['source'], 
 }
 
 /**
+ * The components a feature lets its owner cast a spell without: Shadow Arts and
+ * Telekinetic Master need none at all, the Mage Hand of the Telekinetic feat no
+ * words and no gestures, nor do the Warlock enchantments and illusions of
+ * Psychic Spells, and an Illusionist's illusions need no words.
+ */
+function waivedComponents(spell: KnownSpell, features: readonly FeatureId[], telekinetic: boolean, illusionist: boolean): string {
+  if (spell.source === 'subclass' && spell.index === 'darkness' && features.includes('shadow-arts') && spell.freeCast === 'focus') return 'VSM';
+  if (spell.source === 'subclass' && spell.freeCast === 'telekinetic-master') return 'VSM';
+  if (telekinetic && spell.index === 'mage-hand') return 'VS';
+  const ofWarlock = (spell.source === 'class' || spell.source === 'subclass') && (spell.of ?? 'warlock') === 'warlock';
+  if (features.includes('psychic-spells') && ofWarlock && /^(enchantment|illusion)$/i.test(spell.school)) return 'VS';
+  return illusionist && /^illusion$/i.test(spell.school) ? 'V' : '';
+}
+
+/**
  * How a build reads Spell Scrolls, if it can, one entry for each way: the spell list a scroll has to
  * be on, the ability it is read with, and the highest spell level it reads
  * without a check. A Thief with Use Magic Device reads any scroll with
@@ -1109,6 +1126,12 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   for (const [feature, grant] of Object.entries(RITUAL_FEATURES)) {
     if (several) owner = via(feature as FeatureId).own.classId;
     if (features.includes(feature as FeatureId)) for (const index of grant.spells) addRitual(index, grant.ability, 'subclass');
+  }
+
+  const illusionist = parts.some(({ own, level: reached }) => own.subclassId === 'illusionist' && reached >= 3);
+  for (const spell of spells) {
+    const waives = waivedComponents(spell, features, general.some((feat) => feat.id === 'telekinetic'), illusionist);
+    if (waives) Object.assign(spell, { waives, ...(waives.includes('V') ? { unspoken: true } : {}) });
   }
 
   // What the character's magic items cast for it, with its own spellcasting ability (Intelligence for one who casts no spells of its own).

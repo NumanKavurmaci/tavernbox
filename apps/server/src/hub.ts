@@ -230,16 +230,19 @@ export class Hub {
     return !this.game.humanGm && !this.game.inCombat && speakers.length > 1 && player.characterId !== null && speakers.includes(player.characterId) ? seconds : null;
   }
 
-  /** Everyone has spoken, or the table waits no longer: the words go to the log together, and the GM answers them all. */
+  /** Everyone has spoken, or the table waits no longer: the words go to the log, and the GM answers them all: together, or one after the other where a small model plays. */
   private resolveRound(said: Said[]): void {
     if (this.closedFor !== undefined) return;
-    for (const { actor, characterId, text, fixed } of said) {
-      if (!fixed) this.game.log.append({ type: 'player_action', actor, characterId, text });
-      if (this.game.humanGm) this.game.noteForGm({ kind: 'action', actor, characterId, text });
-    }
+    const lines = said.flatMap(({ actor, characterId, text, fixed }) => (fixed ? [] : [() => void this.game.log.append({ type: 'player_action', actor, characterId, text })]));
+    const oneByOne = !this.game.humanGm && this.ai?.oneByOne === true;
+    if (!oneByOne) for (const say of lines) say();
+    if (this.game.humanGm) for (const { actor, characterId, text } of said) this.game.noteForGm({ kind: 'action', actor, characterId, text });
     this.tellRound();
     this.game.setSuggestions([]);
-    if (!this.game.humanGm) this.ai?.request();
+    if (this.game.humanGm) return;
+    // A spell stands in the log since it was cast: it is told first.
+    if (!oneByOne || lines.length < said.length) this.ai?.request();
+    if (oneByOne) this.ai?.answerEach(lines);
   }
 
   /** Who plays whom has changed: an open round may have nobody left to wait for. */

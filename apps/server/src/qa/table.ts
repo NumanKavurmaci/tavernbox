@@ -1,5 +1,5 @@
 import { seededRng, type CombatCommand, type Rng, RuleError } from '@dnd/rules-engine';
-import type { GameEvent } from '@dnd/shared';
+import type { GameEvent, TableSettings } from '@dnd/shared';
 import { EventLog } from '../event-log.ts';
 import { Game } from '../game.ts';
 import type { GmTrace, GmUsage } from '../gm/backends/types.ts';
@@ -170,6 +170,25 @@ export class QaTable {
     else said();
     this.game.setSuggestions([]);
     return this.gm(options);
+  }
+
+  /** Several players write before the GM answers, as at a table that collects the party's actions. */
+  async sayTogether(lines: ReadonlyArray<readonly [characterId: string, text: string]>, options: { d20?: number; criteria?: Criterion[] } = {}): Promise<Turn> {
+    // A model on this computer answers them one after the other, as `AiSeat` has it.
+    if (this.outside.settings.provider === 'local') {
+      const turns: Turn[] = [];
+      for (const [characterId, text] of lines) turns.push(await this.say(characterId, text, options));
+      const [first, last] = [turns[0]!, turns.at(-1)!];
+      return { ...last, before: first.before, tools: turns.flatMap((turn) => turn.tools), events: turns.flatMap((turn) => turn.events), narration: turns.map((turn) => turn.narration).join('\n\n') };
+    }
+    for (const [characterId, text] of lines) this.game.log.append({ type: 'player_action', actor: 'Oyuncu', characterId, text });
+    this.game.setSuggestions([]);
+    return this.gm(options);
+  }
+
+  /** Switches table rules on or off before the play begins. */
+  rules(settings: Partial<TableSettings>): void {
+    this.game.changeSettings({ ...this.game.settingsView().current, ...settings });
   }
 
   /** One paid GM turn, logged as the server logs it and followed by the checks every turn must pass. */

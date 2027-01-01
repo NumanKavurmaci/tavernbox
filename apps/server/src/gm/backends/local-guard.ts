@@ -121,6 +121,44 @@ export function playerLine(game: Game): string {
   return line?.type === 'player_action' ? line.text : '';
 }
 
+/** "7 SP" in the story or in the player's words, and nowhere 7 GP: a small model writes the bare number. */
+function silverOnly(game: Game, n: number): boolean {
+  if (!game.settingsView().current.silver || !Number.isInteger(n) || n < 1) return false;
+  const text = `${lastStory(game)}\n${playerLine(game)}`.toLocaleLowerCase(game.language);
+  const counted = (coin: string) => spellings(n).some((word) => new RegExp(`(?<![\\p{L}\\d])${word} (?:${coin})`, 'u').test(text));
+  return counted('sp(?!\\p{L})|gümüş|silver') && !counted('gp(?!\\p{L})|altın|gold');
+}
+
+/** "100 altın eder": what a thing is worth, which is not money that changes hands. */
+function onlyWorth(game: Game, n: number): boolean {
+  const text = lastStory(game).toLocaleLowerCase(game.language);
+  const worth = spellings(n).some((word) => new RegExp(`(?<![\\p{L}\\d])${word} (?:gp|altın|gold)(?:'?\\p{L}{0,4})? (?:eder|değer)|worth (?:about |some )?${word} (?:gp|gold)`, 'u').test(text));
+  return worth && !/kese|para|coin|purse/u.test(text);
+}
+
+/** The thing and its worth in one call: the thing is given, and its worth is no purse beside it. */
+export function withoutWorth(game: Game, name: string, args: unknown): unknown {
+  if (name !== 'give_items' || typeof args !== 'object' || args === null) return args;
+  const { gp, ...rest } = args as Record<string, unknown>;
+  const thing = Array.isArray(rest.items) && rest.items.length > 0 && rest.from === undefined;
+  return thing && Number(gp) > 0 && onlyWorth(game, Number(gp)) ? rest : args;
+}
+
+/** One thing, held out with the very price the rules know it by: "100 altın eder" and a pearl. */
+export function toldByWorth(game: Game, args: Record<string, unknown>): boolean {
+  const [item, ...more] = (Array.isArray(args.items) ? args.items : []) as Array<{ index?: string; count?: number }>;
+  const cost = item && more.length === 0 && (item.count ?? 1) === 1 && !args.gp ? findEquipment(String(item.index))?.costGp : undefined;
+  return cost !== undefined && cost > 0 && onlyWorth(game, cost);
+}
+
+/** Asked when the worth of a present was called for as coins, and the present itself forgotten. */
+export function presentQuestion(game: Game, name: string, args: unknown): string | undefined {
+  if (name !== 'give_items' || typeof args !== 'object' || args === null) return undefined;
+  const { gp, items, from } = args as Record<string, unknown>;
+  if (from !== undefined || (Array.isArray(items) && items.length > 0) || !(Number(gp) > 0) || !onlyWorth(game, Number(gp))) return undefined;
+  return `The game master told: "${lastStory(game)}"\n\nA thing is given here, and ${Number(gp)} GP is what it is worth. Which thing? Answer with its English name in the equipment list alone, such as diamond, ruby-dust or dagger.`;
+}
+
 const NOTHING_GIVEN = 'Not done, and nothing of it is true: nobody received anything.';
 
 /** Why the numbers of a call cannot be right, whatever the model believes. */
@@ -128,6 +166,8 @@ export function wrongSum(game: Game, name: string, args: Record<string, unknown>
   const gp = Number(args.gp ?? 0);
   const who = String(args.character).toLowerCase();
   const character = (id: unknown) => game.views().find((view) => [view.id, view.build.name.toLowerCase()].includes(String(id).toLowerCase()));
+  if (name === 'give_items' && gp !== 0 && silverOnly(game, Math.abs(gp))) return `Not done: that is ${Math.abs(gp)} SP, not GP. Call give_items again with "gp":${gp / 10}.`;
+  if (name === 'give_items' && gp > 0 && args.from === undefined && onlyWorth(game, gp)) return `Not done: ${gp} GP is what the thing is worth, and no coins change hands. Call give_items again without gp, with the thing under items by its English index, such as "items":[{"index":"pearl","count":1}].`;
   if (name === 'give_items' && gp < 0 && actor !== undefined) {
     const payer = character(who);
     if (payer && payer.id !== actor) return `Not done: only the player of ${payer.build.name} can spend their coins.`;
@@ -674,6 +714,12 @@ export function plainOptions(options: readonly string[]): string[] {
 /** A line that has something to do with buying or selling. A plain question opened a shop on a harbour master. */
 const TRADING = /(?<!\p{L})(?:sat|al(?:ayım|acağ|mak|abilir|ıyorum)|kaça|fiyat|ücret|para|altın(?![ad])|göster|mal(?!um)|dükk|alışveriş|isti|neler? var|buy|sell|price|cost|how much|wares|shop|stall|show me|for sale|trade|want|need)/iu;
 export const speaksOfTrade = (line: string): boolean => TRADING.test(line);
+
+/** "Flail'imi Zehra'ya satıyorum": the sale is settled by the words themselves, which a model with the wares before it denied every time. */
+const SELLING = /(?<!\p{L})(?:sat(?:ıyor|ayım|arım|mak ist)|i(?:'ll| will| am|'m)? sell)/iu;
+export const sells = (line: string): boolean => SELLING.test(line) && !line.includes('?');
+export const sellsByName = (line: string, things: readonly string[]): boolean =>
+  sells(line) && things.length > 0 && things.every((thing) => lowered(line).includes(thing.replaceAll('-', ' ')));
 
 /** An option told about a character ("Tavi parçayı bırakabilir") is no option in the player's words. */
 const TOLD_ABOUT = /\p{L}[ae]bilir(?:siniz)?\.?$/u;
