@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
-import { button, fits, PHONE, PHONE_ACROSS, stage } from './table.ts';
+import { button, ENGINE, fits, PHONE, PHONE_ACROSS, stage } from './table.ts';
 
 /** What the players decide themselves, and what the table tells them of one another; see `vitest.browser.config.ts` for how to run these. */
 
@@ -159,7 +159,7 @@ describe('the counter while the Game Master changes it', () => {
 describe('an invitation', () => {
   it('has the link to copy once the table can be reached from outside', async () => {
     const table = await seat({ lira: 'Lira' }, {}, { publicUrl: 'https://masa.example.com' });
-    const page = await table.look(table.players[0]!.user, { permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await table.look(table.players[0]!.user, ENGINE === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {});
     await page.getByTitle('Davet linki').click();
     const dialog = page.locator('dialog.invite');
     const link = await dialog.getByLabel('Davet linki').inputValue();
@@ -167,7 +167,8 @@ describe('an invitation', () => {
     expect(link).toContain(table.slug);
     await dialog.getByRole('button', { name: 'Kopyala' }).click();
     await dialog.getByRole('button', { name: 'Kopyalandı' }).waitFor();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+    // No other browser lets a page look at what was copied.
+    if (ENGINE === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
     await shot(page, 'invite-link');
   });
 });

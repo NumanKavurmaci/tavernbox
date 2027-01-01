@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seededRng } from '../../../packages/rules-engine/src/index.ts';
 import { DEFAULT_TABLE_SETTINGS, type Language, type ServerMessage, type TableSettings } from '@dnd/shared';
-import type { Browser, BrowserContextOptions, Page } from 'playwright';
+import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { buildApp } from '../../server/src/app.ts';
 import { SAMPLE_BUILDS } from '../../server/src/sample-party.ts';
@@ -19,17 +19,23 @@ type GmResult = Extract<ServerMessage, { type: 'gm_result' }>;
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 
+const ENGINES = ['chromium', 'firefox', 'webkit'] as const;
+/** The browser these tests run in: `QA_BROWSER=firefox`, or `webkit`, which is what Safari and every browser on an iPhone is made of. */
+export const ENGINE = ENGINES.find((name) => name === (process.env.QA_BROWSER || 'chromium'));
+
 /** Playwright from this repository, or else the one installed for the whole machine. */
-export async function chromium(): Promise<Browser> {
+async function launch(): Promise<Browser> {
+  if (!ENGINE) throw new Error(`QA_BROWSER is one of ${ENGINES.join(', ')}`);
   const here = createRequire(import.meta.url);
   let where: string;
   try {
     where = here.resolve('playwright');
   } catch {
-    where = join(execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(), 'playwright', 'index.js');
+    where = join(execSync('npm root -g', { encoding: 'utf8' }).trim(), 'playwright', 'index.js');
+    if (!existsSync(where)) throw new Error(`These tests need Playwright: npm install -g playwright, then npx playwright install ${ENGINE}`);
   }
   const playwright = here(where) as typeof import('playwright');
-  return playwright.chromium.launch();
+  return playwright[ENGINE].launch();
 }
 
 /** The sample party, a Barbarian, which it has none of, and its Cleric with Command prepared. */
@@ -83,7 +89,10 @@ export async function openTable(browser: Browser, heroes: Partial<Record<Built, 
 
   /** A browser with this user signed in, at the table. */
   const look = async (who: TestPlayer | null, options: BrowserContextOptions = {}, path = `/games/${slug}`): Promise<Page> => {
-    const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'tr-TR', reducedMotion: 'reduce', ...options });
+    const { isMobile, ...rest } = options;
+    // Firefox knows no phones: there the same small screen takes touches, but its page is a computer's.
+    const phone = isMobile === undefined || ENGINE === 'firefox' ? {} : { isMobile };
+    const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'tr-TR', reducedMotion: 'reduce', ...rest, ...phone });
     const session = who && { serverId: base, token: who.token, username: who.user.username };
     await context.addInitScript((stored) => {
       if (stored) localStorage.setItem('dnd.session', JSON.stringify(stored));
@@ -121,7 +130,7 @@ export function stage() {
   const tables: Table[] = [];
   const folder = process.env.QA_SHOTS;
   beforeAll(async () => {
-    browser = await chromium();
+    browser = await launch();
   });
   afterAll(() => browser?.close());
   afterEach(async ({ task }) => {
@@ -144,5 +153,25 @@ export function stage() {
 /** Nothing on the page hangs over its right edge. */
 export const fits = (page: Page): Promise<boolean> => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).first();
+/** Puts a finger down on it and keeps it there. */
+export async function hold(what: Locator): Promise<void> {
+  if (ENGINE !== 'chromium') return what.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true });
+  const { x, y, width, height } = (await what.boundingBox())!;
+  const finger = await what.page().context().newCDPSession(what.page());
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }] });
+}
+/** Pastes a text where the cursor is. It is copied out of a box, which no browser asks a permission for. */
+export async function paste(page: Page, text: string): Promise<void> {
+  await page.evaluate((words) => {
+    const back = document.activeElement as HTMLElement | null;
+    const box = document.body.appendChild(document.createElement('textarea'));
+    box.value = words;
+    box.select();
+    document.execCommand('copy');
+    box.remove();
+    back?.focus();
+  }, text);
+  await page.keyboard.press('ControlOrMeta+V');
+}
 export const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 export const PHONE_ACROSS = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
