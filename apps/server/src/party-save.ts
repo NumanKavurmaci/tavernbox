@@ -29,6 +29,8 @@ export interface LoadedParty {
   characters: SavedCharacter[];
   state: Record<string, unknown>;
   events: GameEvent[];
+  /** The number of the last line of the log, also when that line could not be read. */
+  lastSeq?: number;
   /** The adventure that has not ended. */
   adventure: SavedAdventure | null;
 }
@@ -64,7 +66,7 @@ export class PartySave {
   async olderEvents(before: number, limit: number): Promise<GameEvent[]> {
     await this.writing;
     const rows = await this.db.query<EventRow>('SELECT seq, at, type, payload FROM party_events WHERE party_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?', [this.partyId, before, limit]);
-    return rows.map(eventOf);
+    return readable(rows);
   }
 
   /** Resolves when everything written so far is stored. */
@@ -115,8 +117,19 @@ interface EventRow {
 
 const eventOf = (row: EventRow): GameEvent => GameEventSchema.parse({ ...(JSON.parse(row.payload) as object), type: row.type, seq: row.seq, at: row.at });
 
+/** A line of the log that cannot be read stays where it is and is not shown: one of them must not close a table for good. */
+const readable = (rows: readonly EventRow[], onUnreadable?: (error: unknown, seq: number) => void): GameEvent[] =>
+  rows.flatMap((row) => {
+    try {
+      return [eventOf(row)];
+    } catch (error) {
+      onUnreadable?.(error, row.seq);
+      return [];
+    }
+  });
+
 /** Reads a party's saved game. */
-export async function loadParty(db: Database, partyId: string, onError?: (error: unknown) => void): Promise<PartySave> {
+export async function loadParty(db: Database, partyId: string, onError?: (error: unknown) => void, onUnreadable?: (error: unknown, seq: number) => void): Promise<PartySave> {
   const [characters, state, events, adventures] = await Promise.all([
     db.query<{ id: string; user_id: string | null; data: string }>(
       'SELECT id, user_id, data FROM characters WHERE party_id = ? ORDER BY position',
@@ -139,7 +152,8 @@ export async function loadParty(db: Database, partyId: string, onError?: (error:
     {
       characters: characters.map((row) => ({ uid: row.id, ownerId: row.user_id, character: JSON.parse(row.data) as Character })),
       state: withScenarioIds(Object.fromEntries(state.map((row) => [row.key, JSON.parse(row.value) as unknown]))),
-      events: events.reverse().map(eventOf),
+      events: readable(events.reverse(), onUnreadable),
+      lastSeq: events.at(-1)?.seq ?? 0,
       adventure: adventure ? { id: adventure.id, heroes: JSON.parse(adventure.heroes) as SavedAdventure['heroes'] } : null,
     },
     onError,

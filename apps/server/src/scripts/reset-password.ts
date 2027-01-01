@@ -13,7 +13,7 @@ if (!username) {
   console.error('Kullanım: pnpm user:password <kullanıcı adı>');
   process.exitCode = 1;
 } else {
-  const db = await openDatabase(config.database);
+  const db = await openDatabase(config.database, { asIs: true });
   const password = randomBytes(9).toString('base64url');
   if (await new Accounts(db).resetPassword(username, password)) console.log(`${username} için yeni şifre: ${password}`);
   else {

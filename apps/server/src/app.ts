@@ -66,11 +66,15 @@ import { lostPage } from './lost-page.ts';
 import { Parties } from './parties.ts';
 import { Practice } from './practice.ts';
 import { PHRASES, installLanguage, type Language } from './phrases.ts';
+import { noteInSave } from './save-format.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
+import { VERSION } from './version.ts';
 
 export interface AppOptions {
   /** A SQLite file, or a `postgres://` address. */
   database: string;
+  /** The version of the game, noted in the saves as the last that opened them. Left out, nothing is noted. */
+  version?: string;
   /** The save from before there were users; copied into an empty database when the file exists. */
   legacySavePath?: string;
   /** Where friends reach the server from outside, once the host has opened it. */
@@ -111,6 +115,7 @@ export function isAllowedOrigin(
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? true });
   const db = await openDatabase(options.database);
+  if (options.version) await db.batch([noteInSave('version', options.version)]);
   if (options.legacySavePath && (await importLegacySave(db, options.legacySavePath))) {
     app.log.info('Copied the earlier save into the new database; the first user to register gets it');
   }
@@ -132,7 +137,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   guideRoutes(app);
 
   // The language is part of the answer so that the sign-in screen can speak it before anyone signs in.
-  app.get('/health', async () => ({ ok: true, language }));
+  app.get('/health', async () => ({ ok: true, language, version: VERSION }));
   app.get('/api/srd', async () => srdSummary());
 
   // Everything a character creation screen offers. The rules live in the engine's

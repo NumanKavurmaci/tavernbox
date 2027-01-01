@@ -1,5 +1,6 @@
 import { openPostgres } from './db-postgres.ts';
 import { openSqlite } from './db-sqlite.ts';
+import { FIRST_FORMAT, SAVE_STEPS, SaveTooNewError, newestFormat, noteInSave, saveInfo, upgradeSaves, type SaveStep } from './save-format.ts';
 
 export type SqlValue = string | number | null;
 
@@ -21,8 +22,9 @@ export interface Database {
 }
 
 /**
- * The tables. They hold only text and integers, so the same SQL runs on SQLite
- * and Postgres: times are ISO strings, structured values are JSON text.
+ * The tables as the first form of the saves has them; what changed since is in
+ * the steps of save-format.ts. They hold only text and integers, so the same SQL
+ * runs on SQLite and Postgres: times are ISO strings, structured values are JSON text.
  */
 const SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -94,9 +96,50 @@ const SCHEMA: readonly string[] = [
   'CREATE INDEX IF NOT EXISTS adventures_by_party ON adventures (party_id)',
 ];
 
-/** Opens a database and creates the tables that are missing: a `postgres://` address, or the path of a SQLite file. */
-export async function openDatabase(target: string): Promise<Database> {
-  const db = /^postgres(ql)?:\/\//.test(target) ? openPostgres(target) : openSqlite(target);
-  await db.batch(SCHEMA.map((sql) => ({ sql })));
-  return db;
+/** What the database says about itself: the form of its saves and the version of the game that last opened it. */
+const SAVE_INFO = `CREATE TABLE IF NOT EXISTS save_info (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+)`;
+
+/** The statements that make the empty tables of a form. */
+export const schemaOf = (format: number, steps: readonly SaveStep[] = SAVE_STEPS): Statement[] => [
+  ...[SAVE_INFO, ...SCHEMA, ...steps.filter((step) => step.to <= format).flatMap((step) => step.schema ?? [])].map((sql) => ({ sql })),
+  noteInSave('format', String(format)),
+];
+
+export const isPostgres = (target: string): boolean => /^postgres(ql)?:\/\//.test(target);
+
+/** Connects without looking at what is there: a `postgres://` address, or the path of a SQLite file. */
+export const connect = (target: string): Database => (isPostgres(target) ? openPostgres(target) : openSqlite(target));
+
+export interface OpenOptions {
+  /** Leaves the saves in the form they have, for a program that only copies them. */
+  asIs?: boolean;
+  steps?: readonly SaveStep[];
+}
+
+/**
+ * Opens a database, creates the tables of a new one and brings older saves to
+ * the newest form. Throws SaveTooNewError, without having changed anything,
+ * when a newer version of the game wrote them.
+ */
+export async function openDatabase(target: string, { asIs = false, steps = SAVE_STEPS }: OpenOptions = {}): Promise<Database> {
+  const db = connect(target);
+  try {
+    await db.batch([{ sql: SAVE_INFO }]);
+    let { format } = await saveInfo(db);
+    const newest = newestFormat(steps);
+    if (format !== null && format > newest) throw new SaveTooNewError(format, newest);
+    if (format === null) {
+      // New, or from before the saves had a number: either way it goes on from the first form.
+      format = FIRST_FORMAT;
+      await db.batch(schemaOf(FIRST_FORMAT, steps));
+    }
+    if (!asIs) await upgradeSaves(db, format, steps);
+    return db;
+  } catch (error) {
+    await db.close();
+    throw error;
+  }
 }

@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import type { AccountHome } from '@dnd/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
+import { TABLES, backupDatabase, copyDatabase, databaseInfo } from '../db-copy.ts';
 import { openDatabase } from '../db.ts';
 import { newParty, newPlayer } from '../test-client.ts';
-import { TABLES, backupDatabase, copyDatabase, databaseInfo } from './host-tools.ts';
 
 let folder: string;
 const cleanUp: Array<() => Promise<unknown>> = [];
@@ -50,7 +50,7 @@ describe('host tools', () => {
   });
 
   it('counts what is there, and calls a missing database empty', async () => {
-    expect(await databaseInfo(file('yok.db'))).toEqual({ users: [], parties: [], characters: 0 });
+    expect(await databaseInfo(file('yok.db'))).toMatchObject({ users: [], parties: [], characters: 0, tooNew: false });
     await runningGame(file('dnd.db'));
     expect(await databaseInfo(file('dnd.db'))).toMatchObject({ users: ['Ada'], parties: [{ name: 'Gece Bekçileri', slug: 'gece-bekcileri' }], characters: 4 });
   });

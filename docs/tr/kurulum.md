@@ -165,6 +165,10 @@ Veritabanı ileride Neon gibi barındırılan bir Postgres'e taşınabilir: `.en
 `DATABASE_URL` ayarlanınca sunucu aynı tabloları orada kurar ve orayı kullanır. Eldeki
 kayıtlar yalnızca bu ayarla taşınmaz.
 
+Yeni bir sürüm kayıtları ilk açışında onları `data/backups` içine kopyalar
+(`table-<zaman>-before-update.db`); panel bu kopyayı **Yedekler** altında gösterir. *Daha yeni* bir sürümün yazdığı
+kayıtlar açılmaz ve değiştirilmez: önce oyun güncellenir.
+
 ## Oyuncular için paket
 
 `apps/host/package/build.mjs`, oyuncuların indireceği kopyayı 64 bit Windows 10 ve sonrası için hazırlar: bir kurulum
@@ -214,6 +218,7 @@ Diğer komutlar:
 | `pnpm build` | Arayüzü `apps/web/dist` içine derler |
 | `pnpm start` | Sunucuyu başlatır; `apps/web/dist` varsa arayüzü de 8787'den sunar |
 | `pnpm user:password <ad>` | Şifresini unutan oyuncuya yeni şifre verir |
+| `pnpm save:sample` | Bu sürümün yazdığı kayıtların bir örneğini testler için üretir (aşağıda) |
 | `pnpm typecheck` | Bütün paketlerde tip denetimi |
 
 `Tavernbox.exe` programının kaynağı `apps/host/launcher` klasöründedir; `node apps/host/src/main.mjs` aynı işi
@@ -232,6 +237,15 @@ Ayarlar için `.env.example` dosyasını `.env` adıyla kopyala. Varsayılanlarl
   çalıştırılır ve `development` bir pull request ile `main`'e birleştirilir. Sonra o commit etiketlenir, örneğin
   `v1.0.0-alpha`.
 - CI yoktur: testler dakikalar sürer, bu yüzden pull request'ten önce elle çalıştırılır.
+
+### Kaydedilen bir şeyi değiştirmek
+
+Kayıtlar biçimlerinin numarasını taşır. Eski kayıtlarda bulunmayan isteğe bağlı bir alan için bir şey gerekmez. Kayıtlı
+bir alanın adı, yeri ya da anlamı, ya da bir tablo değişiyorsa `apps/server/src/save-format.ts` içindeki `SAVE_STEPS`
+listesine bir adım eklenir: sunucu eski kaydı açarken eksik adımlardan geçirir; her adım ya bütünüyle yazılır ya hiç.
+Sonra `pnpm save:sample` çalıştırılır ve `apps/server/src/testing/saves` içine yazdığı dosya commit edilir. Oyun yeni bir
+şey kaydediyorsa sürüm çıkarken de çalıştırılır. `old-saves.test.ts` 1.0.0 Alpha'dan beri bütün örnekleri açar ve oradan
+oynamayı sürdürür; eski sürümlerin örnekleri değiştirilmez.
 
 ## Klasör yapısı
 

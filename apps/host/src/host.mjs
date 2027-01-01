@@ -368,9 +368,7 @@ export class Host {
     const file = this.saves.newFile('uploaded');
     try {
       await pipeline(stream, createWriteStream(file));
-      await this.saves.info(file).catch((error) => {
-        throw new Problem('Bu dosya bir oyun kaydı değil', 'Yedekler klasöründeki .db dosyalarından birini seç.', error.message);
-      });
+      await this.saves.check(file, 'Yedekler klasöründeki .db dosyalarından birini seç.');
       return {};
     } catch (error) {
       rmSync(file, { force: true });

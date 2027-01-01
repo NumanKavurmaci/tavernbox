@@ -171,6 +171,10 @@ The database can later be moved to a hosted Postgres such as Neon: when `DATABAS
 `.env`, the server creates the same tables there and uses them. Existing saves are not moved by
 that setting alone.
 
+The first time a new version opens the saves, it copies them into `data/backups`
+(`table-<time>-before-update.db`); the panel lists the copy under **Backups**. Saves written by a *newer* version are not
+opened and not changed: update the game first.
+
 ## The package for players
 
 `apps/host/package/build.mjs` makes the copy that players download, for 64-bit Windows 10 or later: an
@@ -221,6 +225,7 @@ Other commands:
 | `pnpm build` | Builds the web client into `apps/web/dist` |
 | `pnpm start` | Starts the server; if `apps/web/dist` exists, it also serves the web client on 8787 |
 | `pnpm user:password <name>` | Gives a new password to a player who forgot theirs |
+| `pnpm save:sample` | Writes a sample of the saves this version makes, for the tests (see below) |
 | `pnpm typecheck` | Type checks every package |
 
 The source of `Tavernbox.exe` is in `apps/host/launcher`; `node apps/host/src/main.mjs` does the same thing
@@ -239,6 +244,15 @@ For settings, copy `.env.example` to `.env`. The defaults work too.
   your computer, and merge `development` into `main` with a pull request. Then tag that commit, for example
   `v1.0.0-alpha`.
 - There is no CI: the tests take minutes, so they are run by hand before the pull request.
+
+### Changing what is saved
+
+The saves carry the number of their form. An optional field that older saves lack needs nothing. When a saved field
+changes its name, its place or its meaning, or a table changes, add a step to `SAVE_STEPS` in
+`apps/server/src/save-format.ts`: the server takes older saves through the missing steps when it opens them, each step
+whole or not at all. Then run `pnpm save:sample` and commit the file it writes to `apps/server/src/testing/saves`. Run it
+for a release too when the game saves something new. `old-saves.test.ts` opens every sample, back to 1.0.0 Alpha, and
+plays on from it; the samples of older versions are never edited.
 
 ## Folder structure
 

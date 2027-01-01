@@ -19,6 +19,7 @@
     "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ apps/web/src",
     "gm:smoke": "pnpm --filter @dnd/server gm:smoke",
     "gm:qa": "pnpm --filter @dnd/server gm:qa",
+    "save:sample": "pnpm --filter @dnd/server save:sample",
     "user:password": "pnpm --filter @dnd/server user:password"
   },
   "devDependencies": {

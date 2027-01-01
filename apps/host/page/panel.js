@@ -6,7 +6,7 @@ const LID_KEY = 'dnd.lid';
 
 const $ = (id) => document.getElementById(id);
 const LANGUAGES = { tr: { name: 'Türkçe', locale: 'tr-TR' }, en: { name: 'English', locale: 'en-GB' } };
-const KINDS = { automatic: 'Kendiliğinden alındı', manual: 'Sen aldın', 'before-change': 'Bir değişiklikten hemen önce', uploaded: 'Dosyadan getirildi' };
+const KINDS = { automatic: 'Kendiliğinden alındı', manual: 'Sen aldın', 'before-change': 'Bir değişiklikten hemen önce', 'before-update': 'Yeni sürüme geçmeden önce', uploaded: 'Dosyadan getirildi' };
 const KEY_PAGES = {
   'claude-api': 'platform.claude.com',
   openai: 'platform.openai.com',

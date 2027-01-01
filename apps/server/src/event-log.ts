@@ -25,14 +25,16 @@ export class EventLog {
   private readonly listeners = new Set<Listener>();
   private readonly events: GameEvent[];
   private bounds: StoryBounds = { since: 0, before: [] };
+  private last: number;
 
   constructor(private readonly save: PartySave) {
     this.events = [...save.loaded.events];
+    this.last = save.loaded.lastSeq ?? this.events.at(-1)?.seq ?? 0;
   }
 
   append(event: NewGameEvent): GameEvent {
     const at = new Date().toISOString();
-    const seq = (this.events.at(-1)?.seq ?? 0) + 1;
+    const seq = this.last + 1;
     const stored = GameEventSchema.parse({ ...event, seq, at });
     const { type, ...payload } = event;
     this.save.write('INSERT INTO party_events (party_id, seq, at, type, payload) VALUES (?, ?, ?, ?, ?)', [
@@ -42,6 +44,7 @@ export class EventLog {
       type,
       JSON.stringify(payload),
     ]);
+    this.last = seq;
     this.events.push(stored);
     if (this.events.length > EVENTS_KEPT) this.events.shift();
     for (const listener of this.listeners) listener(stored);
@@ -87,7 +90,7 @@ export class EventLog {
 
   /** The number of the newest event; 0 in an empty log. */
   get lastSeq(): number {
-    return this.events.at(-1)?.seq ?? 0;
+    return this.last;
   }
 
   /** From now on `recent` tells the story within these bounds. */

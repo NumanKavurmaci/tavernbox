@@ -1,11 +1,18 @@
 import { buildApp } from './app.ts';
 import { config } from './config.ts';
+import { backupBeforeUpdate } from './update-backup.ts';
+import { VERSION } from './version.ts';
 
 /** Where friends reach the server from outside. The setup panel opens the tunnel, so it is the one that knows. */
 let publicUrl: string | undefined;
 
+// A version that opens the saves for the first time copies them before it touches them.
+const backup = await backupBeforeUpdate(config.database, VERSION, config.backupFolder);
+
 const app = await buildApp({
   database: config.database,
+  // Not noted when the copy failed, so that the next start tries again.
+  ...(backup.failed === undefined ? { version: VERSION } : {}),
   legacySavePath: config.legacySavePath,
   webOrigins: config.webOrigins,
   webDistPath: config.webDistPath,
@@ -13,6 +20,9 @@ const app = await buildApp({
   language: config.language,
   publicUrl: () => publicUrl,
 });
+
+if (backup.file) app.log.info({ file: backup.file }, 'Backed up the saved games before this version opened them for the first time');
+if (backup.failed !== undefined) app.log.error({ err: backup.failed }, 'The backup before the update failed');
 
 // Closing the server stores what is still waiting to be saved.
 let closing = false;

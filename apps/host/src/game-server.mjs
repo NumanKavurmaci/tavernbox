@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync } from 'node:fs';
 import { Problem } from './problem.mjs';
+import { TOO_NEW } from './saves.mjs';
 
 const START_MS = 60_000;
 /** Long enough to store the game, also in the cloud over a slow connection. */
@@ -61,6 +62,7 @@ export class GameServer {
       await pause(300);
     }
     await this.stop();
+    if (tail.includes('SAVE_TOO_NEW')) throw new Problem(...TOO_NEW, tail);
     const help = tail.includes('EADDRINUSE')
       ? 'Oyunun kullandığı kapıyı başka bir program tutuyor. O programı kapat ya da bilgisayarı yeniden başlat.'
       : tail.includes('.env:')

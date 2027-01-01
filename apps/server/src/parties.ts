@@ -98,7 +98,12 @@ export class Parties {
 
   private async load(partyId: string): Promise<Table> {
     const { logger, rng, gmTurn, seedParty, language } = this.options;
-    const save = await loadParty(this.db, partyId, (error) => logger.error({ err: error, partyId }, 'Saving the game failed, trying again'));
+    const save = await loadParty(
+      this.db,
+      partyId,
+      (error) => logger.error({ err: error, partyId }, 'Saving the game failed, trying again'),
+      (error, seq) => logger.error({ err: error, partyId, seq }, 'A line of the log could not be read and is left out'),
+    );
     const game = new Game({
       log: new EventLog(save),
       rng: rng ?? cryptoRng(),

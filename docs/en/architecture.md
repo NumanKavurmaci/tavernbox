@@ -132,7 +132,8 @@ The AI's seat is `gm/ai-seat.ts` and the player's is `gm/human-seat.ts`.
 
 Each party is one save: members, characters, an append-only event log, the state of the scenario and
 any fight in progress. The game runs in memory, and each change is written to the database in order,
-in one transaction, so a slow database does not hold up the table.
+in one transaction, so a slow database does not hold up the table. The database carries the number of its form, and a
+newer server brings older saves up to date when it opens them (`save-format.ts`).
 
 Passwords are stored as scrypt hashes, and sessions as the SHA-256 hash of their token. A session is a
 token rather than a cookie, because the client and the server may be at different addresses. Players
