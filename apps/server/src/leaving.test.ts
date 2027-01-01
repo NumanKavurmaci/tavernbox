@@ -1,5 +1,5 @@
 import { seededRng } from '@dnd/rules-engine';
-import type { AccountHome, ServerMessage, User } from '@dnd/shared';
+import { DEFAULT_TABLE_SETTINGS, type AccountHome, type ServerMessage, type TableSettings, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
@@ -40,6 +40,47 @@ describe.each(DATABASES)('a party on %s', (_name, newDatabase) => {
     await joinParty(host, guest, partyId);
     await guest.call('POST', `/api/parties/${partyId}/characters/${home.characters[0]!.id}`);
     expect((await host.call<AccountHome>('GET', '/api/me')).parties).toMatchObject([{ members: ['Ada', 'Bora'], removed: [], characters: [{ name: 'Lira' }] }]);
+  });
+
+  it('leaves the character at the table where the table plays it so, or asks each time', async () => {
+    const database = await newDatabase();
+    const first = await startServer(database);
+    const [host, guest] = [await newPlayer(first.app, 'Ada'), await newPlayer(first.app, 'Bora')];
+    const partyId = await newParty(host);
+    const join = async () => {
+      await joinParty(host, guest, partyId);
+      const seat = await guest.sit(first.url, partyId);
+      seat.send({ type: 'create_character', build: SAMPLE_BUILDS.lira });
+      await seat.until('party');
+      return seat;
+    };
+    const play = (leavers: TableSettings['leavers']) => host.call('POST', `/api/parties/${partyId}/settings`, { ...DEFAULT_TABLE_SETTINGS, leavers });
+    const mine = `/api/parties/${partyId}/members/Bora`;
+    const left = async () => [(await guest.call<AccountHome>('GET', '/api/me')).characters.length, (await host.call<AccountHome>('GET', '/api/me')).parties[0]!.characters.length];
+
+    await play('ask');
+    await join();
+    await expect(guest.call('DELETE', mine)).rejects.toThrow('invalid');
+    await guest.call('DELETE', `${mine}?character=goes`);
+    expect(await left()).toEqual([1, 0]);
+    await join();
+    await host.call('DELETE', `${mine}?character=stays`);
+    expect(await left()).toEqual([1, 1]);
+    await host.call('DELETE', `/api/parties/${partyId}/removed/Bora`);
+
+    await play('stays');
+    const seat = await join();
+    await guest.call('DELETE', mine);
+    expect(await seat.until('error')).toMatchObject({ message: 'Bu masadan ayrıldın. Karakterin masada kaldı.' });
+    await first.stop();
+
+    // After a restart the characters are still there, and belong to nobody: Ada plays one and may level it up.
+    const { app, url } = await startServer(database);
+    const back = await newPlayer(app, 'Ada', 'login');
+    const table = await back.sit(url, partyId);
+    expect([table.welcome.party.length, table.welcome.owners]).toEqual([2, {}]);
+    table.send({ type: 'claim', characterId: table.welcome.party[1]!.id });
+    expect((await table.until('party')).characterId).toBe(table.welcome.party[1]!.id);
   });
 
   it('keeps out whom the founder took out until they are let in again, also after a restart', async () => {

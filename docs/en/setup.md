@@ -153,7 +153,8 @@ are kept. When the party returns to the table, the game continues where it left 
   or remove it from the party.
 - A player can leave a party on the "My parties" screen, and whoever created it can take players out there. The
   character goes with its player; in a fight it stays until the fight is over, and another player can play it
-  meanwhile. Someone who was taken out cannot come back with the invite link until they are let in again. Whoever
+  meanwhile. The table setting "Character of a player who leaves" can keep it at the table instead, for the others to
+  play, or ask each time. Someone who was taken out cannot come back with the invite link until they are let in again. Whoever
   created the party cannot leave it, only delete it.
 - Each party's table has its own address: `/games/<table-name>`. Whoever created the party can
   change the address and the table's signup code on the "My parties" screen.

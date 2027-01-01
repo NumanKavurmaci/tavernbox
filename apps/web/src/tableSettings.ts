@@ -99,6 +99,11 @@ export const CATEGORIES: readonly Category[] = [
         { value: 1, rule: 'both', name: t('Tek atış'), text: t('Oyuncu bir kez atar ve gelenle oynar.') },
         { value: 3, rule: 'house', name: t('3 atış'), text: t('Oyuncu en çok 3 kez atar, attıklarından birini seçer.') },
       ]),
+      choice('leavers', t('Ayrılan oyuncunun karakteri'), t('Kitaplarda böyle bir kural yoktur, masa karar verir.'), [
+        { value: 'with-player', rule: 'table', name: t('Oyuncuyla gider'), text: t('Karakter eşyası ve altınıyla oyuncusunun listesine döner. Savaş varsa savaş bitince gider.') },
+        { value: 'stays', rule: 'table', name: t('Masada kalır'), text: t('Karakter partide sahipsiz kalır, isteyen oynar. Ayrılan ya da çıkarılan oyuncu karakterini kaybeder.') },
+        { value: 'ask', rule: 'table', name: t('Her seferinde sorulur'), text: t('Ayrılan oyuncu ya da onu çıkaran kurucu, o anda seçer.') },
+      ]),
       choice('xpMultiplier', t('XP çarpanı'), t('Kitaplarda XP çarpanı yoktur, XP yazıldığı kadar verilir.'), [
         { value: 0.5, rule: 'house', name: t('0,5'), text: timesXp(t('0,5')) },
         { value: 1, rule: 'both', name: '1', text: t('XP, kural kitabındaki kadar kazanılır.') },

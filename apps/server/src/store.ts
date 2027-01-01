@@ -49,6 +49,14 @@ export class GameStore {
     this.save.write(record.ownerId ? 'UPDATE characters SET party_id = NULL WHERE id = ?' : 'DELETE FROM characters WHERE id = ?', [record.uid]);
   }
 
+  /** The character belongs to nobody from now on, and stays in the party. */
+  disown(characterId: string): void {
+    const record = this.records.get(characterId);
+    if (!record?.ownerId) return;
+    record.ownerId = null;
+    this.save.write('UPDATE characters SET user_id = NULL WHERE id = ?', [record.uid]);
+  }
+
   get<T>(key: string): T | undefined {
     return this.state.get(key) as T | undefined;
   }

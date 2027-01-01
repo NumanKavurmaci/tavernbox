@@ -1206,6 +1206,12 @@ export const TableSettingsSchema = z.object({
    * the story offers to raise it at a price, or by choosing between the two.
    */
   fallen: z.enum(['new-character', 'quest', 'both']),
+  /**
+   * The character of a player who leaves the party or is taken out of it: 'with-player' goes with them, after the
+   * fight if there is one; 'stays' belongs to nobody from then on, for the others to play; 'ask' leaves it to whoever
+   * leaves or takes them out, each time.
+   */
+  leavers: z.enum(['with-player', 'stays', 'ask']),
   /** How the GM tells the story. */
   tone: z.enum(['family', 'normal', 'dark']),
   /** Heroic Inspiration one character can hold at a time. */
@@ -1281,6 +1287,7 @@ export type TableSettings = z.infer<typeof TableSettingsSchema>;
 export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   defeat: 'rescue',
   fallen: 'both',
+  leavers: 'with-player',
   tone: 'normal',
   heroicInspirationLimit: 1,
   playerRolls: 'all',
@@ -1322,6 +1329,7 @@ export function tableSettings(saved: unknown): TableSettings {
   return {
     defeat: read('defeat'),
     fallen: read('fallen'),
+    leavers: read('leavers'),
     tone: read('tone'),
     heroicInspirationLimit: read('heroicInspirationLimit'),
     playerRolls: read('playerRolls'),

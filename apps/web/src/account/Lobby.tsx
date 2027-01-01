@@ -4,6 +4,7 @@ import {
   MAX_PARTY_NAME_LENGTH,
   type AccountHome,
   type AdventureSummary,
+  type CharacterOfLeaver,
   type CharacterSummary,
   type HeroSummary,
   type Invite,
@@ -123,7 +124,7 @@ export function Lobby(props: {
                   onInvite={(invite) => run(() => api.setInvite(party.id, invite).then(load))}
                   onDelete={() => run(() => api.deleteParty(party.id).then(load))}
                   username={session.username}
-                  onRemove={(username) => run(() => api.removeMember(party.id, username).then(load))}
+                  onRemove={(username, character) => run(() => api.removeMember(party.id, username, character).then(load))}
                   onReadmit={(username) => run(() => api.readmit(party.id, username).then(load))}
                   onSettings={(settings) => api.saveSettings(party.id, settings).then(load).then(() => null, wentWrong)}
                 />
@@ -257,7 +258,7 @@ function PartyCard(props: {
   /** Who is signed in. */
   username: string;
   /** Takes a player out of the party; with the user's own name, leaves it. */
-  onRemove: (username: string) => Promise<void>;
+  onRemove: (username: string, character?: CharacterOfLeaver) => Promise<void>;
   /** Lets one who was taken out come back. */
   onReadmit: (username: string) => Promise<void>;
   onSettings: (settings: TableSettings) => Promise<string | null>;
@@ -341,7 +342,7 @@ function PartyCard(props: {
           label={t('Masayı sil')}
           question={t('“{name}” kalıcı olarak silinsin mi?', { name: party.name })}
           hint={t('Hikâyesi ve macera kaydı bütün oyuncular için silinir, geri alınamaz. Karakterler sahiplerinde kalır.')}
-          action={t('Evet, sil')}
+          actions={[{ name: t('Evet, sil') }]}
           busy={busy}
           onYes={() => void onDelete().then(() => setDeleting(false))}
           onNo={() => setDeleting(false)}
@@ -352,10 +353,10 @@ function PartyCard(props: {
         <Sure
           label={t('Partiden ayrıl')}
           question={t('“{name}” partisinden ayrılıyor musun?', { name: party.name })}
-          hint={party.inCombat ? t('Karakterin seninle gelir, ama parti savaşta: savaş bitince listene döner.') : t('Karakterin seninle gelir. Davet linkiyle yeniden katılabilirsin.')}
-          action={t('Evet, ayrıl')}
+          hint={leavingHint(party)}
+          actions={answers(party, t('Evet, ayrıl'), t('Ayrıl, karakterim gelsin'), t('Ayrıl, karakterim masada kalsın'))}
           busy={busy}
-          onYes={() => void onRemove(username).then(() => setLeaving(false))}
+          onYes={(character) => void onRemove(username, character).then(() => setLeaving(false))}
           onNo={() => setLeaving(false)}
         />
       )}
@@ -388,9 +389,35 @@ function PartyCard(props: {
   );
 }
 
+/** One way of saying yes; where the table asks each time, with what becomes of the character. */
+interface Answer {
+  name: string;
+  character?: CharacterOfLeaver;
+}
+
+/** One answer where the table's rule decides about the character, two where it is asked each time. */
+const answers = ({ settings }: PartySummary, yes: string, goes: string, stays: string): Answer[] =>
+  settings.current.leavers === 'ask' ? [{ name: goes, character: 'goes' }, { name: stays, character: 'stays' }] : [{ name: yes }];
+
+function leavingHint({ settings, inCombat }: PartySummary): string {
+  const back = t('Davet linkiyle yeniden katılabilirsin.');
+  const { leavers } = settings.current;
+  if (leavers === 'stays') return `${t('Bu masanın kuralı: karakterin masada kalır, başkaları oynayabilir ve geri alamazsın.')} ${back}`;
+  if (leavers === 'ask') return `${t('Karakterin seninle gelebilir ya da masada kalabilir. Masada kalanı geri alamazsın.')} ${back}`;
+  return `${inCombat ? t('Karakterin seninle gelir, ama parti savaşta: savaş bitince listene döner.') : t('Karakterin seninle gelir.')} ${back}`;
+}
+
+function removingHint({ settings, inCombat }: PartySummary): string {
+  const out = t('Bağlantısı hemen kapanır ve sen izin verene kadar geri dönemez.');
+  const { leavers } = settings.current;
+  if (leavers === 'stays') return `${out} ${t('Karakteri masada kalır, isteyen oynar.')}`;
+  if (leavers === 'ask') return `${out} ${t('Karakteri onunla gidebilir ya da masada kalabilir.')}`;
+  return `${out} ${inCombat ? t('Karakteri savaş bitince onunla gider.') : t('Karakteri onunla gider.')}`;
+}
+
 /** Asks once more before something that cannot be taken back with a press. */
-function Sure(props: { label: string; question: string; hint: string; action: string; busy: boolean; onYes: () => void; onNo: () => void }) {
-  const { label, question, hint, action, busy, onYes, onNo } = props;
+function Sure(props: { label: string; question: string; hint: string; actions: readonly Answer[]; busy: boolean; onYes: (character?: CharacterOfLeaver) => void; onNo: () => void }) {
+  const { label, question, hint, actions, busy, onYes, onNo } = props;
   return (
     <div className="lobby-delete" role="group" aria-label={label}>
       <p>
@@ -398,9 +425,11 @@ function Sure(props: { label: string; question: string; hint: string; action: st
       </p>
       <p className="hint">{hint}</p>
       <div className="lobby-row-actions">
-        <button type="button" className="small lobby-delete-yes" disabled={busy} onClick={onYes}>
-          {action}
-        </button>
+        {actions.map(({ name, character }) => (
+          <button key={name} type="button" className="small lobby-delete-yes" disabled={busy} onClick={() => onYes(character)}>
+            {name}
+          </button>
+        ))}
         <button type="button" className="ghost small" autoFocus onClick={onNo}>
           {t('Vazgeç')}
         </button>
@@ -415,7 +444,7 @@ function Members(props: {
   username: string;
   removed: readonly string[];
   busy: boolean;
-  onRemove: (username: string) => Promise<void>;
+  onRemove: (username: string, character?: CharacterOfLeaver) => Promise<void>;
   onReadmit: (username: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -451,14 +480,10 @@ function Members(props: {
         <Sure
           label={t('Masadan çıkar')}
           question={t('{name} masadan çıkarılsın mı?', { name: asking })}
-          hint={
-            party.inCombat
-              ? t('Bağlantısı hemen kapanır ve sen izin verene kadar geri dönemez. Karakteri savaş bitince onunla gider.')
-              : t('Bağlantısı hemen kapanır ve sen izin verene kadar geri dönemez. Karakteri onunla gider.')
-          }
-          action={t('Evet, çıkar')}
+          hint={removingHint(party)}
+          actions={answers(party, t('Evet, çıkar'), t('Çıkar, karakteri onunla gitsin'), t('Çıkar, karakteri masada kalsın'))}
           busy={busy}
-          onYes={() => void onRemove(asking).then(() => setAsking(null))}
+          onYes={(character) => void onRemove(asking, character).then(() => setAsking(null))}
           onNo={() => setAsking(null)}
         />
       )}

@@ -38,6 +38,10 @@ export const NewPartySchema = z.object({
 /** Bringing a stored character to a party; `replaces` is the user's dead character there whose place it takes. */
 export const BringCharacterSchema = z.object({ replaces: z.string().min(1).max(100).optional() });
 
+/** Ending a membership. `character` answers for its characters at a table whose `leavers` setting asks. */
+export const LeaveSchema = z.object({ character: z.enum(['goes', 'stays']).optional() });
+export type CharacterOfLeaver = NonNullable<z.output<typeof LeaveSchema>['character']>;
+
 export const JoinPartySchema = z.object({ game: SlugSchema, code: z.string().trim().max(100).optional() });
 
 export const InviteSchema = z.object({

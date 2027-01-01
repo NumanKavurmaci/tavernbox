@@ -1,4 +1,4 @@
-import { BringCharacterSchema, InviteSchema, JoinPartySchema, LoginSchema, NewTableSchema, PracticeSetupSchema, RegisterSchema, TableSettingsSchema, type AccountHome, type PracticeOptions, type SignupInfo, type TableDoor } from '@dnd/shared';
+import { BringCharacterSchema, InviteSchema, JoinPartySchema, LeaveSchema, LoginSchema, NewTableSchema, PracticeSetupSchema, RegisterSchema, TableSettingsSchema, type AccountHome, type PracticeOptions, type SignupInfo, type TableDoor } from '@dnd/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AccountError, type Accounts } from './accounts.ts';
@@ -128,7 +128,9 @@ export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties:
     });
     /** A player leaves a party, or its founder takes one out. */
     routes.delete<{ Params: { partyId: string; username: string } }>('/api/parties/:partyId/members/:username', async (request) => {
-      await parties.removeMember(await signedIn(request), request.params.partyId, request.params.username);
+      const user = await signedIn(request);
+      const { character } = read(LeaveSchema, request.query);
+      await parties.removeMember(user, request.params.partyId, request.params.username, character);
       return { ok: true };
     });
     /** Lets one who was taken out come back. */

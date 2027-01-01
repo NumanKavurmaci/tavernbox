@@ -432,8 +432,8 @@ export class Hub {
   /** Players who are no longer in the party. A connection of theirs that is only now being opened is turned away too. */
   private readonly gone = new Map<string, string>();
 
-  /** Somebody left the party, or was taken out of it: their connections close with this message, and their characters go with them. */
-  dismiss(user: User, members: readonly User[], message: string): void {
+  /** Somebody left the party, or was taken out of it: their connections close with this message, and their characters go with them, or stay for the others. */
+  dismiss(user: User, members: readonly User[], message: string, charactersStay = false): void {
     const wasGm = this.isGm(user);
     this.gone.set(user.id, message);
     this.party = { ...this.party, members };
@@ -445,9 +445,11 @@ export class Hub {
       this.sockets.delete(socket);
       this.turnAway(socket, message);
     }
+    if (charactersStay) this.game.keepCharactersOf(user.id);
     if (wasGm) this.game.emptyGmSeat();
     // What waited for them goes on without them, as for anyone who leaves the table.
     this.vacated({ user, characterId: theirs[0]?.[1].characterId ?? held?.characterId ?? null });
+    if (charactersStay) this.broadcastParty();
     this.releaseSoon();
   }
 

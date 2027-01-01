@@ -58,11 +58,15 @@ function endOf(path) {
   }
 }
 
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
+
 /** A setting and what it is made of: a driver can name the user, the password or the server of a database alone. */
 function partsOf(value) {
   if (!value) return [];
   const addresses = value.split(',').map((each) => each.trim()).filter((each) => URL.canParse(each)).map((each) => new URL(each));
-  return [value, ...addresses.flatMap(({ hostname: server, username, password }) => [server, username, password, decodeURIComponent(password)])].filter((each) => !['localhost', '127.0.0.1'].includes(each));
+  // This computer's own address says nothing about it.
+  if (addresses.length > 0 && addresses.every(({ hostname: server, password }) => LOCAL.includes(server) && !password)) return [];
+  return [value, ...addresses.flatMap(({ hostname: server, username, password }) => [server, username, password, decodeURIComponent(password)])].filter((each) => !LOCAL.includes(each));
 }
 
 const gigabytes = (bytes) => `${(bytes / 1024 ** 3).toFixed(1)} GB`;

@@ -1178,6 +1178,11 @@ export class Game {
     this.emit('party');
   }
 
+  /** The characters of a player stay in the party when they leave it: they belong to nobody, and whoever wants to may play them. */
+  keepCharactersOf(userId: string): void {
+    for (const { id } of this.party) if (this.ownerOf(id) === userId) this.store.disown(id);
+  }
+
   /**
    * Sends the characters of players who are no longer at the table away with them. One that is in a fight plays it to
    * its end first, in the hands of whoever takes it over: nobody vanishes from the map.

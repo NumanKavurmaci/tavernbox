@@ -1,4 +1,4 @@
-import type { AccountErrorCode, AccountHome, Invite, PracticeOptions, PracticeSetup, Session, SignupInfo, TableDoor, TableSettings } from '@dnd/shared';
+import type { AccountErrorCode, AccountHome, CharacterOfLeaver, Invite, PracticeOptions, PracticeSetup, Session, SignupInfo, TableDoor, TableSettings } from '@dnd/shared';
 import { fromServer, t } from '../i18n.ts';
 
 /** A refusal from the server, in words for the player. */
@@ -57,7 +57,8 @@ export function accountApi(serverUrl: string, token: string) {
     setInvite: (partyId: string, invite: Invite) => call(`/api/parties/${partyId}/invite`, { body: invite }),
     deleteParty: (partyId: string) => call(`/api/parties/${partyId}`, { method: 'DELETE' }),
     /** Takes a player out of the party, or oneself. */
-    removeMember: (partyId: string, username: string) => call(`/api/parties/${partyId}/members/${encodeURIComponent(username)}`, { method: 'DELETE' }),
+    removeMember: (partyId: string, username: string, character?: CharacterOfLeaver) =>
+      call(`/api/parties/${partyId}/members/${encodeURIComponent(username)}${character ? `?character=${character}` : ''}`, { method: 'DELETE' }),
     /** Lets one who was taken out come back. */
     readmit: (partyId: string, username: string) => call(`/api/parties/${partyId}/removed/${encodeURIComponent(username)}`, { method: 'DELETE' }),
     bringCharacter: (partyId: string, characterId: string) => call(`/api/parties/${partyId}/characters/${characterId}`, { method: 'POST' }),

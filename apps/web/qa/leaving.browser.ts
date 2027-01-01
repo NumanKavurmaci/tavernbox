@@ -22,6 +22,19 @@ describe('the players of a party', () => {
     expect((await ada.call<{ parties: unknown[] }>('GET', '/api/me')).parties).toEqual([]);
   });
 
+  it('choose what becomes of the character where the table asks', async () => {
+    const table = await seat({ lira: 'Lira' }, { leavers: 'ask' });
+    const ada = table.players[0]!.user;
+    const lobby = await table.look(ada, PHONE, '/');
+    await lobby.getByRole('button', { name: 'Partiden ayrıl' }).click();
+    expect(await fits(lobby)).toBe(true);
+    await shot(lobby, 'leaving-asked');
+    await lobby.getByRole('button', { name: 'Ayrıl, karakterim masada kalsın' }).click();
+    await lobby.getByText('Henüz bir partide değilsin.').waitFor();
+    expect((await ada.call<{ characters: unknown[] }>('GET', '/api/me')).characters).toEqual([]);
+    expect((await table.gm.call<{ parties: Array<{ characters: unknown[] }> }>('GET', '/api/me')).parties[0]!.characters).toHaveLength(1);
+  });
+
   it('are taken out by the founder, and let in again', async () => {
     const table = await seat({ lira: 'Lira' });
     const ada = table.players[0]!.user;

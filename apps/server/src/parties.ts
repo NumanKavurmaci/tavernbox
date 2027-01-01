@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CLASSES, cryptoRng, type Character, type Rng } from '@dnd/rules-engine';
-import { tableSettings, type AccountHome, type HeroSummary, type Invite, type TableDoor, type TableSettings, type TableSettingsView, type User } from '@dnd/shared';
+import { tableSettings, type AccountHome, type CharacterOfLeaver, type HeroSummary, type Invite, type TableDoor, type TableSettings, type TableSettingsView, type User } from '@dnd/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { AccountError, FailureLimit } from './accounts.ts';
 import type { Database } from './db.ts';
@@ -50,6 +50,12 @@ function groupBy<Row, Key>(rows: readonly Row[], key: (row: Row) => Key): Map<Ke
   const groups = new Map<Key, Row[]>();
   for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
   return groups;
+}
+
+/** What a player reads when their connection closes because they are no longer in the party. */
+function goodbye(left: boolean, character: CharacterOfLeaver | undefined): string {
+  if (left) return character === 'goes' ? 'Bu masadan ayrıldın. Karakterin seninle gelir.' : character === 'stays' ? 'Bu masadan ayrıldın. Karakterin masada kaldı.' : 'Bu masadan ayrıldın.';
+  return character === 'goes' ? 'Partiyi kuran seni bu masadan çıkardı. Karakterin sende kalır.' : character === 'stays' ? 'Partiyi kuran seni bu masadan çıkardı. Karakterin masada kaldı.' : 'Partiyi kuran seni bu masadan çıkardı.';
 }
 
 const EXCERPT = 180;
@@ -249,12 +255,12 @@ export class Parties {
   }
 
   /**
-   * Ends a membership: the player's own, or for the founder anyone's. The characters go with their player; one that is
-   * in a fight leaves when it is over. Whoever was taken out cannot sit down again until the founder lets them in,
+   * Ends a membership: the player's own, or for the founder anyone's. What becomes of their characters is a setting of
+   * the table, and at one that asks each time `choice` says it. One that goes leaves a fight when it is over. Whoever was taken out cannot sit down again until the founder lets them in,
    * because on an open table the link alone would bring them back. The founder cannot leave, only delete the table.
    */
-  async removeMember(user: User, partyId: string, username: string): Promise<void> {
-    const { hub, save } = await this.tableFor(user, partyId);
+  async removeMember(user: User, partyId: string, username: string, choice?: CharacterOfLeaver): Promise<void> {
+    const { hub, save, game } = await this.tableFor(user, partyId);
     const { members } = await this.info(partyId);
     const founder = members[0]?.id === user.id;
     const member = members.find((each) => each.username === username);
@@ -262,12 +268,16 @@ export class Parties {
     if (!founder && !leaves) throw new AccountError('not-founder', 'Oyuncuları masadan yalnızca partiyi kuran çıkarabilir.', 403);
     if (!member) throw new AccountError('no-party', 'Bu oyuncu artık bu masada değil.', 404);
     if (founder && leaves) throw new AccountError('invalid', 'Partiyi kuran masadan ayrılamaz. İstersen masayı silebilirsin.', 409);
+    const has = game.party.some(({ id }) => game.ownerOf(id) === member.id);
+    const rule = game.settingsView().current.leavers;
+    if (has && rule === 'ask' && !choice) throw new AccountError('invalid', 'Karakterin gideceğini mi kalacağını mı seç.');
+    const stays = rule === 'stays' || (rule === 'ask' && choice === 'stays');
     const removed = leaves ? undefined : [...new Set([...(await this.removedFrom(partyId)), member.id])];
     await this.db.batch([
       { sql: 'DELETE FROM party_members WHERE party_id = ? AND user_id = ?', params: [partyId, member.id] },
       ...(removed ? [this.keepRemoved(partyId, removed)] : []),
     ]);
-    hub.dismiss(member, members.filter((each) => each !== member), leaves ? 'Bu masadan ayrıldın. Karakterin seninle gelir.' : 'Partiyi kuran seni bu masadan çıkardı. Karakterin sende kalır.');
+    hub.dismiss(member, members.filter((each) => each !== member), goodbye(leaves, has ? (stays ? 'stays' : 'goes') : undefined), stays);
     // The characters leave a moment later, unless there is a fight.
     await new Promise((resolve) => setImmediate(resolve));
     await save.flush();
