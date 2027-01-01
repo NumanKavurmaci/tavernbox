@@ -126,6 +126,16 @@ export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties:
       await parties.remove(await signedIn(request), request.params.partyId);
       return { ok: true };
     });
+    /** A player leaves a party, or its founder takes one out. */
+    routes.delete<{ Params: { partyId: string; username: string } }>('/api/parties/:partyId/members/:username', async (request) => {
+      await parties.removeMember(await signedIn(request), request.params.partyId, request.params.username);
+      return { ok: true };
+    });
+    /** Lets one who was taken out come back. */
+    routes.delete<{ Params: { partyId: string; username: string } }>('/api/parties/:partyId/removed/:username', async (request) => {
+      await parties.readmit(await signedIn(request), request.params.partyId, request.params.username);
+      return { ok: true };
+    });
     routes.post<{ Params: { partyId: string; characterId: string } }>('/api/parties/:partyId/characters/:characterId', async (request) => {
       // The body is optional: `replaces` names the user's dead character whose place the one brought in takes.
       const { replaces } = read(BringCharacterSchema, request.body ?? {});

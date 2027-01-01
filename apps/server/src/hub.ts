@@ -94,6 +94,7 @@ export class Hub {
       if (change === 'party') this.broadcastParty();
       if (change === 'shop') this.broadcastShop();
       if (change === 'combat') this.broadcastCombat();
+      if (change === 'combat') this.releaseSoon();
       if (change === 'suggestions') this.broadcastSuggestions();
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView(), shelved: this.game.shelvedScenarios() });
       if (change === 'roll') this.announceRoll();
@@ -110,6 +111,8 @@ export class Hub {
       // What stands behind the GM's screen moves with nearly everything.
       if (change === 'party' || change === 'combat' || change === 'scenario') this.tellGmState();
     });
+    // Somebody may have left in a fight that was still going on when the server stopped.
+    this.releaseSoon();
     // A roll waits for a player only while someone who may make it is at the table.
     game.attended = (characterId) => this.isOnline(this.ownerOf(characterId) ?? '') || this.claims()[characterId] !== undefined;
   }
@@ -426,8 +429,46 @@ export class Hub {
     socket.close(1008, 'no-party');
   }
 
+  /** Players who are no longer in the party. A connection of theirs that is only now being opened is turned away too. */
+  private readonly gone = new Map<string, string>();
+
+  /** Somebody left the party, or was taken out of it: their connections close with this message, and their characters go with them. */
+  dismiss(user: User, members: readonly User[], message: string): void {
+    const wasGm = this.isGm(user);
+    this.gone.set(user.id, message);
+    this.party = { ...this.party, members };
+    const theirs = [...this.sockets].filter(([, player]) => player.user.id === user.id);
+    const held = this.held.get(user.id);
+    clearTimeout(held?.timer);
+    this.held.delete(user.id);
+    for (const [socket] of theirs) {
+      this.sockets.delete(socket);
+      this.turnAway(socket, message);
+    }
+    if (wasGm) this.game.emptyGmSeat();
+    // What waited for them goes on without them, as for anyone who leaves the table.
+    this.vacated({ user, characterId: theirs[0]?.[1].characterId ?? held?.characterId ?? null });
+    this.releaseSoon();
+  }
+
+  private releasing = false;
+
+  /** Lets the characters of those who left go, once what is happening now is done: a fight that ends still has its experience to give. */
+  private releaseSoon(): void {
+    const members = new Set(this.party.members.map(({ id }) => id));
+    if (this.releasing || this.game.party.every(({ id }) => members.has(this.game.ownerOf(id) ?? '') || this.game.ownerOf(id) === null)) return;
+    this.releasing = true;
+    setImmediate(() => {
+      this.releasing = false;
+      if (this.closedFor !== undefined) return;
+      const still = new Set(this.party.members.map(({ id }) => id));
+      this.game.releaseLeavers((userId) => still.has(userId));
+    });
+  }
+
   /** Someone joined the party. */
   setMembers(members: readonly User[]): void {
+    for (const { id } of members) this.gone.delete(id);
     this.party = { ...this.party, members };
     this.broadcast({ type: 'table', table: this.tableView() });
   }
@@ -496,7 +537,8 @@ export class Hub {
   /** Seats a signed-in member of the party. */
   connect(socket: WebSocket, user: User, characterId?: string): void {
     if (socket.readyState !== socket.OPEN) return;
-    if (this.closedFor !== undefined) return this.turnAway(socket, this.closedFor);
+    const away = this.closedFor ?? this.gone.get(user.id);
+    if (away !== undefined) return this.turnAway(socket, away);
     const player: Player = { user, characterId: null };
     // Back after a dropped connection: the place was kept, with the character played from it.
     const kept = this.held.get(user.id);
@@ -515,8 +557,8 @@ export class Hub {
     this.welcome(socket, player, characterId ?? kept?.characterId ?? undefined, arrived);
     socket.on('pong', () => delete player.asked);
     socket.on('close', (code?: number, reason?: Buffer) => {
-      if (this.closedFor !== undefined) return;
-      this.sockets.delete(socket);
+      // One that was sent away has nothing left to give up.
+      if (this.closedFor !== undefined || !this.sockets.delete(socket)) return;
       if (this.sockets.size === 0) {
         clearInterval(this.heartbeat);
         this.heartbeat = undefined;
@@ -533,7 +575,7 @@ export class Hub {
       this.broadcast({ type: 'table', table: this.tableView() });
     });
     socket.on('message', (data) => {
-      if (this.closedFor !== undefined) return;
+      if (this.closedFor !== undefined || !this.sockets.has(socket)) return;
       let parsed;
       try {
         parsed = ClientMessageSchema.safeParse(JSON.parse(String(data)));

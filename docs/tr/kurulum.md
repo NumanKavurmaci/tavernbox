@@ -147,6 +147,9 @@ savaşı saklanır. Parti masaya döndüğünde oyun kaldığı yerden sürer.
   karakter oyuncunun listesinde kalır, başka bir partiye eklenebilir.
 - Sahibi bağlı değilken bir karakteri başka bir oyuncu oynayabilir; seviye atlatamaz ve
   partiden çıkaramaz.
+- Oyuncu "Partilerim" ekranında partiden ayrılabilir; partiyi kuran da oradan oyuncu çıkarabilir. Karakter oyuncusuyla
+  gider; savaş varsa savaş bitene kadar kalır ve o sırada başka bir oyuncu oynayabilir. Çıkarılan oyuncu, yeniden
+  izin verilene kadar davet linkiyle geri dönemez. Partiyi kuran ayrılamaz, yalnızca masayı silebilir.
 - Her partinin masası kendi adresindedir: `/games/<masa-adı>`. Partiyi kuran, adresi ve
   masanın kayıt kodunu "Partilerim" ekranında değiştirebilir.
 - Ev sahibinin kendi adresinde (panelin açtığı geçici adres ya da yalnızca onun olan site)

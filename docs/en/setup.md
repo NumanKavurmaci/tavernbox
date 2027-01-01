@@ -151,6 +151,10 @@ are kept. When the party returns to the table, the game continues where it left 
   removed from a party stays in the player's list and can be added to another party.
 - While the owner is not connected, another player can play the character, but cannot level it up
   or remove it from the party.
+- A player can leave a party on the "My parties" screen, and whoever created it can take players out there. The
+  character goes with its player; in a fight it stays until the fight is over, and another player can play it
+  meanwhile. Someone who was taken out cannot come back with the invite link until they are let in again. Whoever
+  created the party cannot leave it, only delete it.
 - Each party's table has its own address: `/games/<table-name>`. Whoever created the party can
   change the address and the table's signup code on the "My parties" screen.
 - On the host's own address (the temporary address the panel opens, or a site that belongs only to

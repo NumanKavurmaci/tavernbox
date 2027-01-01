@@ -588,6 +588,13 @@ export class Game {
     this.emit('settings');
   }
 
+  /** The Game Master is no longer one of the party. The seat stands empty until somebody takes it; a fight goes on meanwhile, its enemies played by the game. */
+  emptyGmSeat(): void {
+    this.store.set(GM_SEAT_KEY, null);
+    this.setGmAway(true);
+    this.emit('settings');
+  }
+
   /** Every monster a fight can be made of, by name, for a Game Master who picks from a list. */
   gmMonsters(): GmMonster[] {
     return allMonsters()
@@ -1168,6 +1175,21 @@ export class Game {
     this.outsideCombat('Removing a character');
     const character = this.character(id);
     this.leave(character, this.say.left(character.build.name));
+    this.emit('party');
+  }
+
+  /**
+   * Sends the characters of players who are no longer at the table away with them. One that is in a fight plays it to
+   * its end first, in the hands of whoever takes it over: nobody vanishes from the map.
+   */
+  releaseLeavers(isMember: (userId: string) => boolean): void {
+    if (this.encounter || this.starting) return;
+    const leaving = this.party.filter(({ id }) => {
+      const owner = this.ownerOf(id);
+      return owner !== null && !isMember(owner);
+    });
+    if (leaving.length === 0) return;
+    for (const character of leaving) this.leave(character, this.say.left(character.build.name));
     this.emit('party');
   }
 
@@ -2877,7 +2899,7 @@ export class Game {
    */
   gmPlays(combatantId: string | undefined): boolean {
     const actor = this.encounter?.combatants[combatantId ?? ''];
-    return actor !== undefined && (actor.side !== 'party' || (actor.kind === 'monster' && !actor.masterId)) && this.humanGm && this.settings.enemies === 'gm' && !this.gmAway;
+    return actor !== undefined && (actor.side !== 'party' || (actor.kind === 'monster' && !actor.masterId)) && this.gmSeat !== null && this.settings.enemies === 'gm' && !this.gmAway;
   }
 
   /** The Game Master left for long, or is back. A turn that waited for them is played by the game. */

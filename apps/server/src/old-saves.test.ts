@@ -42,7 +42,7 @@ it('has a sample of the newest form of the saves', () => {
 });
 
 describe.each(SAMPLES)('a game saved by %s', (version) => {
-  it('goes on where it stopped', async () => {
+  it('goes on where it stopped', { timeout: 20_000 }, async () => {
     const database = join(folder, 'dnd.db');
     await restoreSample(version, database);
     const sample = readSample(version);

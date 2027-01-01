@@ -122,6 +122,9 @@ export function Lobby(props: {
                   onPlay={() => onPlay(party.slug)}
                   onInvite={(invite) => run(() => api.setInvite(party.id, invite).then(load))}
                   onDelete={() => run(() => api.deleteParty(party.id).then(load))}
+                  username={session.username}
+                  onRemove={(username) => run(() => api.removeMember(party.id, username).then(load))}
+                  onReadmit={(username) => run(() => api.readmit(party.id, username).then(load))}
                   onSettings={(settings) => api.saveSettings(party.id, settings).then(load).then(() => null, wentWrong)}
                 />
               ))}
@@ -251,15 +254,24 @@ function PartyCard(props: {
   onPlay: () => void;
   onInvite: (invite: Invite) => Promise<void>;
   onDelete: () => Promise<void>;
+  /** Who is signed in. */
+  username: string;
+  /** Takes a player out of the party; with the user's own name, leaves it. */
+  onRemove: (username: string) => Promise<void>;
+  /** Lets one who was taken out come back. */
+  onReadmit: (username: string) => Promise<void>;
   onSettings: (settings: TableSettings) => Promise<string | null>;
 }) {
-  const { party, base, open, busy, onPlay, onInvite, onDelete, onSettings } = props;
+  const { party, base, open, busy, onPlay, onInvite, onDelete, username, onRemove, onReadmit, onSettings } = props;
   const [copied, setCopied] = useState(false);
   /** The link itself, for a browser that does not let the page copy it. */
   const [shownLink, setShownLink] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [settling, setSettling] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const removed = party.removed ?? [];
   const copy = (link: string) => {
     void copyText(link).then((done) => {
       if (!done) return setShownLink(link);
@@ -302,6 +314,16 @@ function PartyCard(props: {
           <button type="button" className="ghost" onClick={() => setSettling(true)}>
             {t('Ayarlar')}
           </button>
+          {party.isFounder && !choosing && (party.members.length > 1 || removed.length > 0) && (
+            <button type="button" className="ghost" onClick={() => setChoosing(true)}>
+              {t('Oyuncular')}
+            </button>
+          )}
+          {!party.isFounder && !leaving && (
+            <button type="button" className="ghost" onClick={() => setLeaving(true)}>
+              {t('Partiden ayrıl')}
+            </button>
+          )}
           {party.isFounder && !deleting && (
             <button type="button" className="ghost" onClick={() => setDeleting(true)}>
               {t('Masayı sil')}
@@ -315,20 +337,27 @@ function PartyCard(props: {
         </p>
       )}
       {deleting && (
-        <div className="lobby-delete" role="group" aria-label={t('Masayı sil')}>
-          <p>
-            <strong>{t('“{name}” kalıcı olarak silinsin mi?', { name: party.name })}</strong>
-          </p>
-          <p className="hint">{t('Hikâyesi ve macera kaydı bütün oyuncular için silinir, geri alınamaz. Karakterler sahiplerinde kalır.')}</p>
-          <div className="lobby-row-actions">
-            <button type="button" className="small lobby-delete-yes" disabled={busy} onClick={() => void onDelete().then(() => setDeleting(false))}>
-              {t('Evet, sil')}
-            </button>
-            <button type="button" className="ghost small" autoFocus onClick={() => setDeleting(false)}>
-              {t('Vazgeç')}
-            </button>
-          </div>
-        </div>
+        <Sure
+          label={t('Masayı sil')}
+          question={t('“{name}” kalıcı olarak silinsin mi?', { name: party.name })}
+          hint={t('Hikâyesi ve macera kaydı bütün oyuncular için silinir, geri alınamaz. Karakterler sahiplerinde kalır.')}
+          action={t('Evet, sil')}
+          busy={busy}
+          onYes={() => void onDelete().then(() => setDeleting(false))}
+          onNo={() => setDeleting(false)}
+        />
+      )}
+      {choosing && <Members party={party} username={username} removed={removed} busy={busy} onRemove={onRemove} onReadmit={onReadmit} onClose={() => setChoosing(false)} />}
+      {leaving && (
+        <Sure
+          label={t('Partiden ayrıl')}
+          question={t('“{name}” partisinden ayrılıyor musun?', { name: party.name })}
+          hint={party.inCombat ? t('Karakterin seninle gelir, ama parti savaşta: savaş bitince listene döner.') : t('Karakterin seninle gelir. Davet linkiyle yeniden katılabilirsin.')}
+          action={t('Evet, ayrıl')}
+          busy={busy}
+          onYes={() => void onRemove(username).then(() => setLeaving(false))}
+          onNo={() => setLeaving(false)}
+        />
       )}
       {settling && (
         <TableSettingsDialog
@@ -356,6 +385,91 @@ function PartyCard(props: {
         />
       )}
     </article>
+  );
+}
+
+/** Asks once more before something that cannot be taken back with a press. */
+function Sure(props: { label: string; question: string; hint: string; action: string; busy: boolean; onYes: () => void; onNo: () => void }) {
+  const { label, question, hint, action, busy, onYes, onNo } = props;
+  return (
+    <div className="lobby-delete" role="group" aria-label={label}>
+      <p>
+        <strong>{question}</strong>
+      </p>
+      <p className="hint">{hint}</p>
+      <div className="lobby-row-actions">
+        <button type="button" className="small lobby-delete-yes" disabled={busy} onClick={onYes}>
+          {action}
+        </button>
+        <button type="button" className="ghost small" autoFocus onClick={onNo}>
+          {t('Vazgeç')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The players of a party, for its founder: taking one out, and letting one back in. */
+function Members(props: {
+  party: PartySummary;
+  username: string;
+  removed: readonly string[];
+  busy: boolean;
+  onRemove: (username: string) => Promise<void>;
+  onReadmit: (username: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { party, username, removed, busy, onRemove, onReadmit, onClose } = props;
+  const [asking, setAsking] = useState<string | null>(null);
+  return (
+    <div className="lobby-delete" role="group" aria-label={t('Oyuncular')}>
+      <ul className="lobby-members">
+        {party.members
+          .filter((member) => member !== username)
+          .map((member) => (
+            <li key={member}>
+              <span>{member}</span>
+              {asking !== member && (
+                <button type="button" className="ghost small" disabled={busy} aria-label={t('{name} adlı oyuncuyu çıkar', { name: member })} onClick={() => setAsking(member)}>
+                  {t('Masadan çıkar')}
+                </button>
+              )}
+            </li>
+          ))}
+        {removed.map((member) => (
+          <li key={member}>
+            <span>
+              {member} <small>{t('çıkarıldı')}</small>
+            </span>
+            <button type="button" className="ghost small" disabled={busy} aria-label={t('{name} yeniden katılabilsin', { name: member })} onClick={() => void onReadmit(member)}>
+              {t('Yeniden katılabilsin')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {asking !== null && (
+        <Sure
+          label={t('Masadan çıkar')}
+          question={t('{name} masadan çıkarılsın mı?', { name: asking })}
+          hint={
+            party.inCombat
+              ? t('Bağlantısı hemen kapanır ve sen izin verene kadar geri dönemez. Karakteri savaş bitince onunla gider.')
+              : t('Bağlantısı hemen kapanır ve sen izin verene kadar geri dönemez. Karakteri onunla gider.')
+          }
+          action={t('Evet, çıkar')}
+          busy={busy}
+          onYes={() => void onRemove(asking).then(() => setAsking(null))}
+          onNo={() => setAsking(null)}
+        />
+      )}
+      {asking === null && (
+        <div className="lobby-row-actions">
+          <button type="button" className="ghost small" onClick={onClose}>
+            {t('Kapat')}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -444,7 +558,7 @@ function CharacterRow(props: {
           <span lang="en">
             {character.className} {character.level}
           </span>
-          {character.dead ? t(' · öldü') : ''} · {character.party ? character.party.name : t('bir partide değil')}
+          {character.dead ? t(' · öldü') : ''} · {character.party ? character.party.name || t('ayrıldığın partide, savaş bitince gelir') : t('bir partide değil')}
         </small>
       </div>
       {!character.party && (

@@ -96,7 +96,10 @@ export interface PartySummary {
   gm: string | null;
   /** How the table plays: the settings in force, and those waiting for a fight to end. */
   settings: TableSettingsView;
+  /** The founder comes first. */
   members: string[];
+  /** For the founder alone: players they took out of the party, who cannot come back until they are let in again. */
+  removed?: string[];
   characters: HeroSummary[];
   /** Title of the scenario being played. */
   adventure: string | null;
