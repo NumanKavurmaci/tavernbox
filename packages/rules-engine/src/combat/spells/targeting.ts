@@ -19,6 +19,10 @@ export const spellChoices = (mechanics: SpellMechanics | undefined, caster: Comb
 export function openChoices(mechanics: SpellMechanics | undefined, caster: Combatant, targets: readonly Combatant[]): readonly string[] | undefined {
   const choices = spellChoices(mechanics, caster);
   const fits = mechanics?.choiceFits?.bind(mechanics);
+  if (choices && mechanics?.choiceHelps) {
+    const useful = choices.filter((choice) => targets.some((target) => mechanics.choiceHelps!(choice, target)));
+    return useful.length > 0 ? useful : choices;
+  }
   if (!choices || !fits) return choices;
   const reached = mechanics!.target.type === 'self' ? [caster] : targets;
   return reached.length > 0 ? choices.filter((choice) => reached.some((target) => fits(choice, target, caster))) : choices;

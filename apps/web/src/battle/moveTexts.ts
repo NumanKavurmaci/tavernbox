@@ -36,6 +36,7 @@ const OWN: Readonly<Record<string, string>> = {
   'breath-weapon': t('Atalarının nefesini üflersin: Koni ya da Hat içindeki herkes Çeviklik Kurtarma Atışı yapar, başaran yarım hasar alır.'),
   'clouds-jaunt': t('30 ft içinde gördüğün boş bir yere ışınlanırsın.'),
   'beasts-strike': t('Yoldaşına Beast’s Strike yaptırırsın.'),
+  'beast-walk': t('Yoldaşın kendi Hareket Hızıyla yürür; sen Aksiyon harcamazsın. Düşmanların yanından ayrılması Fırsat Saldırısına yol açabilir.'),
   'psychic-teleportation': t('Bir Psionic Energy Die atarsın ve zardaki her sayı için 10 ft uzağa kadar gördüğün boş bir yere ışınlanırsın.'),
   'battle-medic': t('Healer’s Kit’in bir kullanımını harcar; hedef bir Sağlık Zarı atıp iyileşir.'),
   'telekinetic-shove': t('30 ft içinde gördüğün bir yaratık Kuvvet Kurtarma Atışı yapar. Başarısız olursa onu 5 ft çeker ya da itersin.'),
@@ -141,7 +142,7 @@ async function termText(name: string): Promise<string | null> {
 }
 
 /** Moves whose own text also says what the log means by their name. */
-const AS_MOVES: ReadonlySet<string> = new Set(['battle-medic', 'beasts-strike', 'breath-weapon', 'divine-sense', 'divine-spark', 'help', 'patient-defense', 'psychic-teleportation', 'step-of-the-wind', 'telekinetic-shove', 'turn-undead']);
+const AS_MOVES: ReadonlySet<string> = new Set(['battle-medic', 'beast-walk', 'beasts-strike', 'breath-weapon', 'divine-sense', 'divine-spark', 'help', 'patient-defense', 'psychic-teleportation', 'step-of-the-wind', 'telekinetic-shove', 'turn-undead']);
 
 /** What a row of the Wild Magic Surge table does. */
 export const surgeText = async (surge: string): Promise<string | null> => (await (texts ??= load())).surge[surge] ?? null;

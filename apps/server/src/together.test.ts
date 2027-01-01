@@ -16,10 +16,10 @@ const cem: User = { id: 'u-cem', username: 'cem' };
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Ada is the GM; Bora plays Lira, a Fighter, and Cem plays Tavi, a Wizard. */
-function seated(rolls: readonly PlayerRoll[] = ['initiative', 'save', 'check'], seed = 5) {
+function seated(rolls: readonly PlayerRoll[] = ['initiative', 'save', 'check'], seed = 5, enemies: 'gm' | 'server' = 'gm') {
   const save = unsavedParty();
   const store = new GameStore(save);
-  store.set(SETTINGS_KEY, { ...DEFAULT_TABLE_SETTINGS, gm: 'player', playerRolls: [...rolls] });
+  store.set(SETTINGS_KEY, { ...DEFAULT_TABLE_SETTINGS, gm: 'player', enemies, playerRolls: [...rolls] });
   store.set(GM_SEAT_KEY, ada.id);
   const game = new Game({ log: new EventLog(save), rng: seededRng(seed), store, language: 'en' });
   const hub = new Hub(game, { id: 'p1', name: 'Masa', members: [ada, bora, cem] }, quiet, async () => ({ narration: '', suggestions: [], durationMs: 0, costUsd: 0 }) as never, 60_000, 60_000);
@@ -51,6 +51,29 @@ describe('rolls that everyone makes at once', () => {
     seats.bora.say({ type: 'answer_roll', characterId: lira, accept: true });
     await settled();
     expect(game.combatView()).not.toBeNull();
+  });
+
+  it('takes a second press of the Initiative die for what it is, and not for a yes to the Reaction asked about next', async () => {
+    // An enemy is first and hits Tavi: his Shield is asked about right after the last Initiative roll.
+    for (let seed = 1; seed < 60; seed += 1) {
+      const { game, seats, act, asked, lira, tavi } = seated(['initiative'], seed, 'server');
+      act('start_combat', { monsters: [{ monster: 'scout', count: 4 }] });
+      await settled();
+      const first = asked(seats.cem)!;
+      seats.bora.say({ type: 'answer_roll', characterId: lira, accept: true, askId: asked(seats.bora)!.askId });
+      // The same question is told anew when somebody else has rolled.
+      expect(asked(seats.cem)!.askId).toBe(first.askId);
+      seats.cem.say({ type: 'answer_roll', characterId: tavi, accept: true, askId: first.askId });
+      const shield = game.rollRequest();
+      if (shield?.reaction?.id !== 'autoShield') continue;
+      seats.cem.say({ type: 'answer_roll', characterId: tavi, accept: true, askId: first.askId });
+      expect(game.rollRequest()).toMatchObject({ askId: shield.askId, kind: 'reaction' });
+      expect(game.character(tavi).slotsUsed.every((used) => used === 0)).toBe(true);
+      seats.cem.say({ type: 'answer_roll', characterId: tavi, accept: false, askId: shield.askId });
+      expect(game.rollRequest()?.askId).not.toBe(shield.askId);
+      return;
+    }
+    expect.fail('No fight asked about Shield before the first turn of the party');
   });
 
   it('asks the whole party for a group roll at once', async () => {

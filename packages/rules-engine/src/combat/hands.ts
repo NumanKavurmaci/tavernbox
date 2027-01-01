@@ -3,7 +3,7 @@ import { itemRef } from '../gear.ts';
 import type { WeaponDef } from '../content.ts';
 import { focusOf, focusKinds, materialOf } from '../spell-components.ts';
 import { CASTERS, asked, fociOf, hasPouch, keepsHandEmpty, type Asked, type CastingWay } from './casting-kit.ts';
-import { grappling } from './core.ts';
+import { grappling, profileOf, weaponDamageBonus } from './core.ts';
 import { RuleError, currentId, type Combatant, type Encounter } from './types.ts';
 
 /**
@@ -153,6 +153,19 @@ export function handsFor(enc: Encounter, c: Combatant, spell: Spell, way: Castin
 }
 
 /* ------------------------------ weapons ------------------------------ */
+
+/**
+ * Whether both hands are free for a Versatile weapon and it hits harder in
+ * them: then a strike nobody chose the grip of is made that way. It never is
+ * behind a Shield, with somebody grappled, or with something else in hand;
+ * and Dueling can make one hand the better choice.
+ */
+export function bothHands(enc: Encounter, c: Combatant, def: WeaponDef | undefined): boolean {
+  if (!def?.versatileDice || !c.sheet || c.hasShield || grappling(enc, c)) return false;
+  if (tracked(enc, c) && c.kit.held.some((key) => key !== def.index)) return false;
+  const worth = (twoHanded: boolean): number => averageOf(profileOf(c, def, twoHanded).damageDice) + weaponDamageBonus(c, def, { melee: true, twoHanded, extra: false, attackAction: true });
+  return worth(true) > worth(false);
+}
 
 /** Lets go of what the hands have no room for: things that are no weapon first, `keep` last. */
 function trim(c: Combatant & { kit: { held: string[] } }, most: number, keep?: string): number {

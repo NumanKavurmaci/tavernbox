@@ -170,6 +170,18 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
     if (entry.hpAtMost !== undefined && target.hp > entry.hpAtMost) continue;
     if (entry.needs && !has(target, entry.needs)) continue;
     const repeat = entry.save ?? from.save;
+    if (entry.lures) {
+      // The first creature the song takes puts the singer's Concentration on it.
+      if (actor.concentration !== from.name) {
+        breakConcentration(ctx, actor);
+        actor.concentration = from.name;
+      }
+      const held = { source: from.name, sourceId: actor.id, concentrationOf: actor.id };
+      if (addCondition(ctx, target, { id: 'charmed', ...held, ...(repeat ? { save: repeat, saveOnDamage: 'normal' as const } : {}), lures: true })) {
+        addCondition(ctx, target, { id: 'incapacitated', ...held, rides: 'charmed' });
+      }
+      continue;
+    }
     /** Gives one condition of the effect; false when the creature cannot have it. */
     const give = (condition: MonsterCondition): boolean => {
       const grapple = condition.id === 'grappled' && condition.escapeDc !== undefined;

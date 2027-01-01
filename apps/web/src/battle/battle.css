@@ -1183,6 +1183,19 @@ button.bt-row.bt-now {
     overflow-y: auto;
   }
 
+  /* A high-level spell with its slots, Metamagic and surges is taller than the panel: its last step stays in sight. */
+  .bt-main .turn-target .turn-confirm {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+
+  .bt-main .turn-target .turn-confirm:disabled {
+    opacity: 1;
+    background: var(--panel-raised);
+    color: var(--muted);
+  }
+
   .bt-main .turn:has(.spell-picker) {
     overflow-y: auto;
   }

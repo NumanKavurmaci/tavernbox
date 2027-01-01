@@ -680,7 +680,7 @@ export class Hub {
         return this.game.helpRoll(message.characterId, message.spell, message.slotLevel, message.for);
       case 'answer_roll':
         if (!this.mayAnswer(player.user, message.characterId)) throw new OwnershipError();
-        return this.afterRoll(this.game.answerRoll(message.characterId, message.accept));
+        return this.afterRoll(this.game.answerRoll(message.characterId, message.accept, message.askId));
       case 'short_rest':
         if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
         return this.game.chooseRest(message.characterId, { hitDice: message.hitDice, slotRecovery: message.slots });

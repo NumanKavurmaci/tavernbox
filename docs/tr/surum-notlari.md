@@ -2,6 +2,24 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## Sıradaki sürüm
+
+Beta öncesi kural düzeltmeleri.
+
+- Sırası gelmeden sorulan bir soruya verilen yanıt artık ardından gelen soruyu yanıtlamıyor; Reaksiyon sorulmadan
+  harcanmıyor.
+- Versatile silah iki el boşsa iki elle tutuluyor, Fırsat Saldırısında da.
+- Bardic Inspiration, Inspiring Movement ve Tactical Mind, isteyen oyuncuya önce soruluyor.
+- Beast Master'ın yoldaşı kendi başına yürüyebiliyor, Exceptional Training ile Depar, Geri Çekilme, Sakınma ya da Yardım
+  yapabiliyor; ölürse dövüş içinde bir Büyü Hanesiyle geri geliyor.
+- Circle of the Moon formlarının kendi saldırıları var. Improved Shadow Step'e Stunning Strike eklenebiliyor. Life Bond,
+  Wormlike Movement, Remarkable Athlete ve Assassin's Tools kitaba uyuyor.
+- Darkness, Conjure Animals ve Gust of Wind sonraki turlarda yer değiştirebiliyor; Dimension Door bir dostu da götürüyor.
+  Harpy'nin şarkısı hedefi kendine çekiyor.
+- Ekranda: Arcane Ward'ın kalan canı, Kurtarma Atışını kimin istediği, Cutting Words'ün düşmanın zarından ne kadar
+  düştüğü, kürenin durdurduğu büyü, bedava hakkı bitince özelliğin fiyatı ve Tamed Surge'ün hangi etkisini GM'in anlattığı
+  yazıyor.
+
 ## 1.0.14 Alpha (1 Ocak 2027)
 
 İsteyen masalarda büyüler artık malzeme istiyor.

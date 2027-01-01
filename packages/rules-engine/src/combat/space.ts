@@ -686,14 +686,15 @@ export function walkable(enc: Encounter, mover: Combatant): Array<[number, numbe
 
 /**
  * The squares of `walkable` whose way leaves the reach of an enemy that `strikes` then: `[x, y, ids]` with those
- * enemies, for the squares that have any. The way is the one the creature will be walked.
+ * enemies, for the squares that have any. The way is the one the creature will be walked; its first `safeFeet` provoke nobody.
  */
-export function walkRisks(enc: Encounter, mover: Combatant, strikes: (foe: Combatant) => boolean): Array<[number, number, string[]]> {
+export function walkRisks(enc: Encounter, mover: Combatant, strikes: (foe: Combatant) => boolean, safeFeet = 0): Array<[number, number, string[]]> {
   // Nobody to strike: nothing is walked through.
   if (!Object.values(enc.combatants).some((foe) => foe !== mover && present(foe) && strikes(foe))) return [];
   const seen = new Set<string>();
   const risks: Array<[number, number, string[]]> = [];
   const start = mover.at!;
+  const factor = footCost(enc, legsOf(enc, mover));
   const able = new Map<string, boolean>();
   const may = (foe: Combatant): boolean => able.get(foe.id) ?? (able.set(foe.id, strikes(foe)), able.get(foe.id)!);
   for (const steps of waysBy(enc, mover, stride(enc, mover))) {
@@ -706,7 +707,7 @@ export function walkRisks(enc: Encounter, mover: Combatant, strikes: (foe: Comba
       if (done) return done;
       const before = byCell.get(`${step.from.x},${step.from.y}`);
       const earlier = before && before !== step ? struckOn(before) : [];
-      const fresh = leavers(enc, mover, step.from, step).filter((foe) => !earlier.includes(foe.id) && may(foe)).map((foe) => foe.id);
+      const fresh = step.cost * factor <= safeFeet ? [] : leavers(enc, mover, step.from, step).filter((foe) => !earlier.includes(foe.id) && may(foe)).map((foe) => foe.id);
       const all = fresh.length > 0 ? [...earlier, ...fresh] : earlier;
       known.set(key, all);
       return all;

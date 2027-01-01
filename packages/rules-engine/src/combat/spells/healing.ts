@@ -40,6 +40,9 @@ const GREATLY_RESTORABLE: readonly ConditionId[] = ['charmed', 'petrified'];
 
 /** What Greater Restoration can be asked for: one level of Exhaustion, one of its conditions, what curses the creature, or its Befuddlement. */
 const GREAT_CHOICES: readonly string[] = ['exhaustion', ...GREATLY_RESTORABLE, 'curse', 'befuddlement'];
+/** Whether the creature suffers from what this choice of Greater Restoration lifts. */
+const lifts = (choice: string, target: Combatant): boolean =>
+  choice === 'exhaustion' ? (target.exhaustion ?? 0) > 0 : choice === 'curse' ? accursed(target) : choice === 'befuddlement' ? befuddled(target) : target.conditions.some((state) => state.id === choice);
 
 /** Befuddlement ends with a Greater Restoration and with a Heal. */
 const befuddled = (target: Combatant): boolean => target.effects.some((state) => state.id === 'befuddled');
@@ -145,11 +148,15 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'bonus',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
     choices: RESTORABLE,
+    choiceHelps: (choice, target) => target.conditions.some((state) => state.id === choice),
     outside: suffering(RESTORABLE),
     cast(c) {
       const target = c.targets[0]!;
-      const wanted = RESTORABLE.find((id) => id === c.choice) ?? RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
-      if (wanted) removeConditions(c.ctx, target, (s) => s.id === wanted);
+      // The condition asked for, or one the creature does have: nothing is spent on what it does not suffer from.
+      const borne = RESTORABLE.filter((id) => target.conditions.some((s) => s.id === id));
+      // A poison that lies in wait (Midnight Tears) does not show in a fight, and is cured all the same.
+      const wanted = borne.find((id) => id === c.choice) ?? borne[0] ?? 'poisoned';
+      removeConditions(c.ctx, target, (s) => s.id === wanted);
     },
   },
   'prayer-of-healing': {
@@ -195,16 +202,19 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
     choices: GREAT_CHOICES,
+    choiceHelps: lifts,
     outside: (target) => (target.exhaustion ?? 0) > 0 || suffering(GREATLY_RESTORABLE)(target) || accursed(target),
     cast(c) {
       const target = c.targets[0]!;
-      const wanted = GREATLY_RESTORABLE.find((id) => id === c.choice) ?? GREATLY_RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
+      // What was asked for, where the creature suffers from it; otherwise whatever there is to lift.
+      const choice = c.choice && lifts(c.choice, target) ? c.choice : undefined;
+      const wanted = GREATLY_RESTORABLE.find((id) => id === choice) ?? GREATLY_RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
       // Asked for, or the one thing there is to lift: a shattered mind.
-      if (c.choice === 'befuddlement' || (!c.choice && !wanted && befuddled(target))) return unbefuddle(c.ctx, target);
+      if (choice === 'befuddlement' || (!choice && !wanted && befuddled(target))) return unbefuddle(c.ctx, target);
       // Asked for, or the one thing there is to lift: a curse.
-      if (c.choice === 'curse' || (!c.choice && !wanted && !target.exhaustion && accursed(target))) return uncurse(c.ctx, target);
+      if (choice === 'curse' || (!choice && !wanted && !target.exhaustion && accursed(target))) return uncurse(c.ctx, target);
       // Asked for, or the one thing there is to lift: a level of Exhaustion.
-      if (c.choice === 'exhaustion' || (!c.choice && !wanted)) return tire(c.ctx, target, -1);
+      if (choice === 'exhaustion' || (!choice && !wanted)) return tire(c.ctx, target, -1);
       if (wanted) removeConditions(c.ctx, target, (s) => s.id === wanted || (wanted === 'charmed' && s.source === 'hypnotic-pattern'));
     },
   },

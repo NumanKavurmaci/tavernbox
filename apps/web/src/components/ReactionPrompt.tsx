@@ -36,6 +36,10 @@ export function momentText({ when, by = '', target, amount }: ReactionAsked, me:
       return mine ? t('{amount} ft düşüyorsun.', { amount: amount ?? 0 }) : t('{target} {amount} ft düşüyor.', { target: other, amount: amount ?? 0 });
     case 'failed':
       return mine ? t('Zarın yetmedi.') : t('Zarı yetmedi: {target}.', { target: other });
+    case 'struck':
+      return t('Saldırın isabet etti. Hedefin: {target}.', { target: other });
+    case 'ended':
+      return t('{by} turunu yanında bitirdi.', { by });
     case 'dying':
       return mine ? t('Ölüm Kurtarma Atışı yapmak üzeresin.') : t('{target} Ölüm Kurtarma Atışı yapmak üzere.', { target: other });
   }
@@ -50,8 +54,8 @@ export function failedText({ test }: ReactionAsked): string {
 }
 
 /** What saying yes spends. */
-function price({ id, by, slot, left }: ReactionAsked, me: string): string {
-  const reaction = !FREE.has(id) && !(id === 'guided-strike' && by === me);
+function price({ id, when, by, slot, left }: ReactionAsked, me: string): string {
+  const reaction = !FREE.has(id) && when !== 'struck' && !(id === 'guided-strike' && by === me);
   return [reaction ? t('Reaksiyonunu harcar') : '', slot !== undefined ? t('{slot}. seviye bir Büyü Hanesi harcar', { slot }) : '', left !== undefined ? t('kalan hakkın: {left}', { left }) : ''].filter(Boolean).join(' · ');
 }
 

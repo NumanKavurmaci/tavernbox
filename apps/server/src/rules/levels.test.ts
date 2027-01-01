@@ -156,9 +156,13 @@ describe('Fighter', () => {
     enc = act(enc, { type: 'move', actorId: 'lira', toward: 'o1' }).encounter;
     const wind = act(enc, { type: 'feature', actorId: 'lira', feature: 'second-wind' }, d20s([]));
     expect(wind.encounter.combatants.lira!.turn.movement).toBe(25 + 15);
-    const away = act(wind.encounter, { type: 'move', actorId: 'lira', to: { x: 9, y: 6 } }, d20s([]));
-    expect(eventsOf(away.events, 'attack')).toHaveLength(0);
-    expect(away.encounter.combatants.lira).toMatchObject({ zone: 'far' });
+    const { at } = wind.encounter.combatants.lira!;
+    const to = (x: number, y: number): CombatCommand => ({ type: 'move', actorId: 'lira', to: { x: at!.x + x, y: at!.y + y } });
+    expect(eventsOf(act(wind.encounter, to(-3, 0), d20s([])).events, 'attack')).toHaveLength(0);
+    // Only the step itself is safe: 15 feet spent beside the ogre, the next ones are like any other.
+    const beside = act(act(wind.encounter, to(0, 1), d20s([])).encounter, to(0, 0), d20s([])).encounter;
+    const again = act(beside, to(0, 1), d20s([])).encounter;
+    expect(eventsOf(act(again, to(-3, 0), d20s([1])).events, 'attack')).toHaveLength(1);
   });
 
   it('rerolls a failed saving throw with Indomitable, adding the Fighter level', () => {

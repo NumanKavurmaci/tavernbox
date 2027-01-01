@@ -356,6 +356,16 @@ export function keepRunning(c: CastContext, id: EffectId, extra: { damageType?: 
   addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), value: c.castLevel, ...extra });
 }
 
+/**
+ * The spell's area can be laid anew from the caster's next turn on, for as
+ * long as it lasts (`SpellMechanics.again`): the effect on the caster says so.
+ */
+export function steerable(c: CastContext, id: EffectId): void {
+  if (c.again) return;
+  addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id, value: c.castLevel });
+  (c.caster.turn.begun ??= []).push(c.spell.index);
+}
+
 /** Steps of the Fey: what an Archfey Warlock's Misty Step can add; the last two come with Misty Escape. */
 export const FEY_STEPS = ['refreshing', 'taunting', 'disappearing', 'dreadful'] as const;
 

@@ -85,7 +85,7 @@ export interface Ctx {
    * `cover` is what a creature has between itself and where the spell starts:
    * its caster, or the point an area was set down on.
    */
-  casting?: SpellOrigin & { by: string; ambush?: boolean; cover?: (target: Combatant) => Cover; /** Overchannel: every damage die shows its highest face. */ maxed?: boolean };
+  casting?: SpellOrigin & { by: string; ambush?: boolean; cover?: (target: Combatant) => Cover; /** Overchannel: every damage die shows its highest face. */ maxed?: boolean; /** Transmuted Spell: its damage is not of the listed type. */ transmuted?: boolean };
   /** Mantle of Majesty: these creatures fail their saves against the spell being cast. */
   failing?: { source: string; ids: readonly string[] };
   /** Heightened Spell: this creature has Disadvantage on saves against the spell being cast; `pay` spends the points the first time it matters. */
@@ -421,6 +421,7 @@ export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?:
       ...(cast ? Object.fromEntries([...FORM_KEEPS, ...SPELL_FORM_KEEPS, ...WHOLE_FORM_KEEPS].filter((key) => !(key in OWN_ALWAYS) && c[key] !== undefined).map((key) => [key, c[key]])) : {}),
     },
     ...(cast ? { spell: cast.spell } : {}),
+    ...(form.bonusActions ? { bonusActions: form.bonusActions } : {}),
   };
   const whole = cast !== undefined && WHOLE_FORMS.includes(cast.spell);
   c.size = form.size;
@@ -451,7 +452,7 @@ export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?:
     Object.assign(c, { resistances: [], vulnerabilities: [], immunities: [], conditionImmunities: [] });
   }
   const more = 'greater' in form ? form.greater : undefined;
-  const actions = 'actions' in form ? form.actions : undefined;
+  const { actions } = form;
   if (more || actions) {
     const { passives, ...shrugs } = more ?? {};
     c.form.uses = specialUses(c);
@@ -490,7 +491,7 @@ export function leaveForm(c: Combatant): void {
 
 /** Standard actions the creature can take as a Bonus Action: Cunning Action, a Monk's Focus, spells that say so, and what a stat block gives (Nimble Escape). */
 export function bonusActions(c: Combatant): StandardAction[] {
-  const allowed = new Set<StandardAction>(c.passives?.bonusActions);
+  const allowed = new Set<StandardAction>([...(c.passives?.bonusActions ?? []), ...(c.form?.bonusActions ?? [])]);
   if (hasFeature(c, 'cunning-action')) for (const action of ['dash', 'disengage', 'hide'] as const) allowed.add(action);
   if (hasFeature(c, 'monks-focus') || effect(c, 'expeditious-retreat')) allowed.add('dash');
   // Boon of Speed, Escape Artist.
@@ -626,9 +627,16 @@ export const revealed = (c: Combatant, what: FleshRevelation): EffectState | und
   return state?.choice?.split(',').includes(what) ? state : undefined;
 };
 
+/**
+ * The pool a casting without a slot takes its use from: the second source of the spell first, as long as it has one. A caster
+ * who concentrates on something else keeps it by the casting that needs no Concentration, where there is one.
+ */
+export const freePool = (c: Combatant, known: { freeCast?: string; spareCast?: string; freeUnbound?: boolean }): string | undefined =>
+  known.spareCast !== undefined && resource(c, known.spareCast) > 0 && !(known.freeUnbound && c.concentration && known.freeCast && resource(c, known.freeCast) > 0) ? known.spareCast : known.freeCast;
+
 /** A casting without a slot is there to make: its own use, or for Telekinetic Master a Psionic Energy Die. */
-export const freeCastLeft = (c: Combatant, known: { freeCast?: string }): boolean =>
-  known.freeCast !== undefined && (resource(c, known.freeCast) > 0 || (known.freeCast === 'telekinetic-master' && resource(c, 'psionic-dice') > 0));
+export const freeCastLeft = (c: Combatant, known: { freeCast?: string; spareCast?: string; freeUnbound?: boolean }): boolean =>
+  known.freeCast !== undefined && (freePool(c, known) !== known.freeCast || resource(c, known.freeCast) > 0 || (known.freeCast === 'telekinetic-master' && resource(c, 'psionic-dice') > 0));
 
 /** A Psi Warrior: Psionic Power is the Soulknife's feature as well, with other uses for the dice. */
 export const psiWarrior = (c: Combatant): boolean => hasFeature(c, 'psionic-power') && c.sheet?.subclassId === 'psi-warrior';
@@ -979,6 +987,9 @@ export interface Moment extends Omit<ReactionAsked, 'id' | 'by' | 'target'> {
   target?: Combatant | undefined;
 }
 
+/** Whether the character's player is there to be asked, and wants to be. */
+export const isAsked = (ctx: Ctx, c: Combatant, id: AskedReaction): boolean => playerRolls(ctx, c) && asksFirst(c.settings, id);
+
 /**
  * The last word before the engine uses something for a character: its player's,
  * where they want to be asked, or a Game Master's for an enemy they play. Everything else has to hold already, so that
@@ -1285,7 +1296,7 @@ export function removeConditions(ctx: Ctx, target: Combatant, match: (state: Con
 }
 
 /** Effects the engine keeps for its own count: nobody is told when they come and go. */
-const BOOKKEEPING: ReadonlySet<EffectId> = new Set(['sanctuary-save', 'feather-fall', 'vitality-of-the-tree', 'tree-travel']);
+const BOOKKEEPING: ReadonlySet<EffectId> = new Set(['beast-returns', 'darkness', 'conjure-animals', 'gust-of-wind', 'sanctuary-save', 'feather-fall', 'vitality-of-the-tree', 'tree-travel']);
 
 export function addEffect(ctx: Ctx, target: Combatant, state: EffectState): void {
   remember(ctx, state);
@@ -1661,7 +1672,7 @@ export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: numb
     success = true;
   }
   // Legendary Resistance: a failed save succeeds instead, a few times a day.
-  if (!success && options.source !== 'concentration' && legendaryResistance(ctx, target)) {
+  if (!success && options.source !== 'concentration' && !pointless(ctx, target) && legendaryResistance(ctx, target)) {
     ctx.events.push({ type: 'save', combatantId: target.id, ability, dc, success: true, automatic: true, source: options.source });
     success = true;
   }
@@ -1677,6 +1688,19 @@ export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: numb
 function stoke(ctx: Ctx, c: Combatant): void {
   const rage = effect(c, 'rage');
   if (rage?.until) rage.until = untilEndOfNextTurn(ctx, c);
+}
+
+/** Spells whose failed save means damage of one type and nothing else. */
+const PLAIN_DAMAGE: ReadonlySet<string> = new Set([
+  'acid-splash', 'blight', 'burning-hands', 'call-lightning', 'chain-lightning', 'circle-of-death', 'cloudkill', 'cone-of-cold', 'delayed-blast-fireball', 'finger-of-death', 'fire-storm', 'fireball',
+  'incendiary-cloud', 'inflict-wounds', 'insect-plague', 'lightning-bolt', 'sacred-flame', 'toll-the-dead', 'wall-of-fire',
+]);
+
+/** A failed save that costs the creature nothing, since it is immune to all the spell does. */
+function pointless(ctx: Ctx, target: Combatant): boolean {
+  const cast = ctx.casting;
+  const type = cast && PLAIN_DAMAGE.has(cast.spell) ? ctx.enc.combatants[cast.by]?.spellDice?.[cast.spell]?.damage?.type : undefined;
+  return type !== undefined && target.immunities.includes(type) && !cast!.transmuted;
 }
 
 /** Spends a use of Legendary Resistance; false when the creature has none left. */
@@ -1771,7 +1795,8 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
     { label: 'Slow', value: slowed },
     ...added,
   ]);
-  const test = testOf(target, { roll: 'save', ability, source: options.source }, bonuses, advantage, disadvantage);
+  const forcing = origin ?? ctx.enc.combatants[ctx.casting?.by ?? ''];
+  const test: RollAsked = { ...testOf(target, { roll: 'save', ability, source: options.source }, bonuses, advantage, disadvantage), ...(forcing && forcing !== target ? { by: forcing.name } : {}) };
   playersRoll(ctx, target, test);
   // Starry Form, Dragon: a d20 of 9 or lower counts as a 10 on the saves that keep Concentration.
   const steady = options.source === 'concentration' && effect(target, 'starry-form')?.choice === 'dragon';
@@ -1900,10 +1925,25 @@ const mighty = (c: Combatant, ability: Ability, result: D20Detail): D20Detail =>
  */
 function strokeOfLuck(ctx: Ctx, c: Combatant, failed: D20Detail, test: RollAsked, dc?: number): D20Detail | undefined {
   if (!hasFeature(c, 'stroke-of-luck') || resource(c, 'stroke-of-luck') < 1 || !autoOn(c, 'stroke-of-luck')) return undefined;
-  const turned = { ...failed, natural: 20, total: failed.total + 20 - failed.natural };
+  // The die itself is turned: the log reads the 20, not what lay there before it.
+  const turned = { ...failed, rolls: [20], natural: 20, total: failed.total + 20 - failed.natural };
   if (turned.total < (dc ?? 0) || !wants(ctx, c, 'stroke-of-luck', { when: 'failed', target: c, test: missed(test, failed, dc) })) return undefined;
   c.resources!['stroke-of-luck']! -= 1;
   ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'stroke-of-luck', targets: [] });
+  return turned;
+}
+
+/**
+ * Tactical Mind: a use of Second Wind puts a d10 on an ability check that just
+ * failed, and the use is spent only when the die turns it into a success.
+ * Outside a fight `characterCheck` does the same from the character's record.
+ */
+function tacticalMind(ctx: Ctx, c: Combatant, failed: D20Detail, test: RollAsked, dc: number): D20Detail {
+  const left = resource(c, 'second-wind');
+  if (!hasFeature(c, 'tactical-mind') || left < 1 || dc - failed.total > 10 || c.settings?.autoTacticalMind === false) return failed;
+  if (!wants(ctx, c, 'autoTacticalMind', { when: 'failed', target: c, test: missed(test, failed, dc), left })) return failed;
+  const turned = withDie(failed, { label: 'Tactical Mind', value: ctx.rng.die(10) });
+  if (turned.total >= dc) c.resources!['second-wind']! -= 1;
   return turned;
 }
 
@@ -1946,6 +1986,7 @@ export function checkRoll(ctx: Ctx, roller: Combatant, check: CheckSpec): { succ
   let result = mighty(roller, kind.ability, detail(roll, check.modifier, extras(ctx, roller, kind), advantage, disadvantage));
   const die = result.total < check.dc ? luckyDie(ctx, roller, check.dc - result.total, missed(test, result, check.dc)) : undefined;
   if (die) result = withDie(result, die);
+  if (result.total < check.dc) result = tacticalMind(ctx, roller, result, test, check.dc);
   if (result.total < check.dc) result = strokeOfLuck(ctx, roller, result, test, check.dc) ?? result;
   const success = result.total >= check.dc;
   ctx.events.push({
@@ -2702,12 +2743,12 @@ export function reactWithSpell(ctx: Ctx, reactor: Combatant, moment: ReactionMom
     if (!known || !letsCast(reactor, spell.setting) || castingBlocked(ctx.enc, reactor, known) || !spell.worth(ctx, reactor, moment)) continue;
     // A Globe of Invulnerability between the two: the spell would do nothing.
     if (spell.targets(reactor, moment).some((target) => shielded(ctx.enc, reactor, target, Math.max(1, known.level)))) continue;
-    const free = !innate && known.freeCast !== undefined && resource(reactor, known.freeCast) > 0;
+    const free = !innate && known.freeCast !== undefined && resource(reactor, freePool(reactor, known)!) > 0;
     const slot = innate || free ? undefined : lowestSlot(reactor, Math.max(1, known.level));
     if (innate ? !innateReady(reactor, innate) : !free && slot === undefined) continue;
     if (!wants(ctx, reactor, spell.setting, { ...toldOf(reactor, moment), ...(slot !== undefined ? { slot } : {}) })) continue;
     if (innate) spendInnate(reactor, innate);
-    else if (free) reactor.resources![known.freeCast!]! -= 1;
+    else if (free) reactor.resources![freePool(reactor, known)!]! -= 1;
     else reactor.slots![slot! - 1]! -= 1;
     reactor.reactionUsed = true;
     handsFor(ctx.enc, reactor, known);
@@ -3842,7 +3883,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
 
   // Some spells let their target fight free again whenever it is hurt.
   for (const state of [...target.conditions]) {
-    if (!state.saveOnDamage || !state.save || !target.conditions.includes(state) || !isAlive(target)) continue;
+    if (!state.saveOnDamage || !state.save || !target.conditions.includes(state) || !isAlive(target) || (state.lures && options.sourceId === state.sourceId)) continue;
     const advantage = state.saveOnDamage === 'advantage' ? { advantage: 'hurt' } : {};
     if (rollSave(ctx, target, state.save.ability, state.save.dc, { source: state.source, against: [state.id], ...advantage })) {
       removeConditions(ctx, target, (s) => s.source === state.source && s.sourceId === state.sourceId);
@@ -4008,7 +4049,13 @@ export function heal(ctx: Ctx, target: Combatant, amount: number, options: { sou
     hp: target.hp,
     hpMax: target.hpMax,
   });
-  return target.hp - before;
+  const healed = target.hp - before;
+  // Life Bond: an Otherworldly Steed within 5 feet has the same Hit Points back when a spell of level 1 or higher heals its rider.
+  if (healed > 0 && (ctx.casting?.level ?? 0) >= 1) {
+    const steed = all(ctx.enc).find((c) => c.masterId === target.id && c.companion === 'steed' && !c.gone && !c.dead && c.hp < c.hpMax);
+    if (steed && within(ctx.enc, steed, target, 5)) heal(ctx, steed, healed, { source: 'Life Bond', sourceId: target.id });
+  }
+  return healed;
 }
 
 /** The Hit Points a healing roll gives back. Beacon of Hope makes it the most the dice can show. */

@@ -296,6 +296,8 @@ interface OwedRoll {
   drop?(error: unknown): void;
   /** When it was asked, in milliseconds since 1970. */
   since: number;
+  /** Its number: no two questions share one. */
+  askId: number;
   /** It is one of several that are asked for at the same time, each of its own player. */
   together?: true;
 }
@@ -472,6 +474,7 @@ export class Game {
   private readonly say: Phrases;
   /** The rolls the game waits for: one, or one of each player where everybody rolls at the same time. */
   private owed: OwedRoll[] = [];
+  private lastAsk = 0;
   /** While a fight is closed by hand: whether its Experience Points were written by a player who is the GM. */
   private xpByHand = false;
   /** The enemies' last attack rolls in full, for a player in the GM's seat: the table's log tells the die alone. */
@@ -786,7 +789,7 @@ export class Game {
       // What the fight looks like while it waits.
       if (options.report && this.encounter) this.fightMoved();
       owed = {
-        exchange, request: outcome.request, resume, again, since: Date.now(), ...(options.together ? { together: true as const } : {}), ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}), ...(options.aid ? { aid: options.aid } : {}), ...(options.fail && !options.report ? { drop: options.fail } : {}),
+        exchange, request: outcome.request, resume, again, since: Date.now(), askId: (this.lastAsk += 1), ...(options.together ? { together: true as const } : {}), ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}), ...(options.aid ? { aid: options.aid } : {}), ...(options.fail && !options.report ? { drop: options.fail } : {}),
       };
       this.owed.push(owed);
       this.emit('roll');
@@ -832,7 +835,7 @@ export class Game {
         agreed.add(rollKey(request));
         if (agreed.size === rolling.length) start(agreed);
       };
-      this.owed.push({ exchange, request, resume, again: () => undefined, since: Date.now(), together: true, ...(options.report ? { report: options.report } : {}) });
+      this.owed.push({ exchange, request, resume, again: () => undefined, since: Date.now(), askId: (this.lastAsk += 1), together: true, ...(options.report ? { report: options.report } : {}) });
     }
     this.emit('roll');
   }
@@ -857,19 +860,23 @@ export class Game {
     return this.owed.map((owed) => ({ request: this.asSeen(owed), since: owed.since }));
   }
 
-  private asSeen({ request: { fallback: _fallback, ...request }, actor }: OwedRoll): RollRequestView {
+  private asSeen({ request: { fallback: _fallback, by, ...request }, actor, askId }: OwedRoll): RollRequestView {
     const foes = request.roll === 'initiative' ? (this.starting?.foes ?? []) : [];
     const name = this.characters.get(request.characterId)?.build.name ?? this.encounter?.combatants[request.characterId]?.name ?? request.characterId;
-    return { ...request, characterName: name, ...(actor ? { actor } : {}), ...(foes.length > 0 ? { foes } : {}) };
+    // A dragon's Legendary Action comes up in somebody else's turn: the save is the dragon's all the same.
+    const whose = by ?? actor;
+    return { ...request, characterName: name, askId, ...(whose ? { actor: whose } : {}), ...(foes.length > 0 ? { foes } : {}) };
   }
 
   /**
    * The player's answer to the roll the game waits for: roll it, or spend
    * Heroic Inspiration on the roll that failed (`accept`). Returns the report
-   * of the fight the roll belonged to, if it did.
+   * of the fight the roll belonged to, if it did. An answer that names another
+   * question (`askId`) comes too late for its own and changes nothing.
    */
-  answerRoll(characterId: string, accept: boolean): CombatReport | undefined {
+  answerRoll(characterId: string, accept: boolean, askId?: number): CombatReport | undefined {
     const owed = this.owedBy(characterId);
+    if (askId !== undefined && owed?.askId !== askId) return undefined;
     if (!owed) throw new GameError('No roll is waiting for this character', 'no-roll');
     this.settled(owed);
     const left = this.owed.length;

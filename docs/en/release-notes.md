@@ -2,6 +2,22 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## Next version
+
+Rules put right before the beta.
+
+- An answer that comes late no longer answers the question after it, so no Reaction is spent without asking.
+- A Versatile weapon is held in both hands when they are free, in an Opportunity Attack too.
+- Bardic Inspiration, Inspiring Movement and Tactical Mind ask first, for a player who wants to be asked.
+- A Beast Master's companion walks on its own, can Dash, Disengage, Dodge or Help through Exceptional Training, and comes
+  back from death within a fight for a spell slot.
+- The forms of the Circle of the Moon have their own attacks. Improved Shadow Step can carry a Stunning Strike. Life Bond,
+  Wormlike Movement, Remarkable Athlete and Assassin's Tools follow the book.
+- Darkness, Conjure Animals and Gust of Wind can be moved on later turns; Dimension Door takes a friend along. A harpy's
+  song draws its listener in.
+- On the screen: the Hit Points left in an Arcane Ward, who forces a saving throw, what Cutting Words took off an enemy's
+  roll, a spell stopped by a globe, the price of a feature once its free use is gone, and which Tamed Surges the GM tells.
+
 ## 1.0.14 Alpha (1 January 2027)
 
 Spells can ask for their components, at the tables that want it.

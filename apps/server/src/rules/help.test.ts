@@ -55,6 +55,8 @@ describe('the Help action', () => {
     Object.assign(enc.combatants.maren!, structuredClone(dying));
     expect(turnOptions(enc, 'lira').help).toEqual([{ id: 'maren', how: 'stabilize' }]);
     const medicine = enc.combatants.lira!.sheet!.skills.medicine;
+    // Nothing left for Tactical Mind to add.
+    enc.combatants.lira!.resources!['second-wind'] = 0;
     const failed = act(enc, help('lira', 'maren'), d20s([9 - medicine]));
     expect(eventsOf(failed.events, 'check')[0]).toMatchObject({ check: 'medicine', dc: 10, success: false, reason: 'Stabilize' });
     expect(eventsOf(failed.events, 'help')[0]).toMatchObject({ how: 'stabilize', success: false });

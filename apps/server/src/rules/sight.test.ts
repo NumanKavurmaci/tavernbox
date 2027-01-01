@@ -9,7 +9,11 @@ import { arena, cast, code, content, d20s, eventsOf, hero, hit, knowing, monster
  * through Total Cover. The rules ask there and nowhere else.
  */
 
-const lira = () => pc(hero('lira', 5));
+/** Without Tactical Mind, which would save a check that is meant to fail. */
+const lira = (): Combatant => {
+  const c = pc(hero('lira', 5));
+  return { ...c, settings: { ...c.settings!, autoTacticalMind: false } };
+};
 const ogre = (id = 'o') => monster('ogre', id, 'near');
 const invisible = (c: Combatant): Combatant => ({ ...c, conditions: [...c.conditions, { id: 'invisible', source: 'invisibility' }] });
 const blinded = (c: Combatant): Combatant => ({ ...c, conditions: [...c.conditions, { id: 'blinded', source: 'a spell' }] });

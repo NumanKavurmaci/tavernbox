@@ -310,6 +310,22 @@ function dominion(failure: string): MonsterEffect | undefined {
   return { dominates: /repeats the save whenever it takes damage/.test(failure) ? { hurt: true } : {} };
 }
 
+/** A harpy's Luring Song: the Humanoids and Giants around it are drawn to the singer. */
+function lureAction(ability: MonsterAbility, time: MonsterAction['time']): MonsterAction | undefined {
+  const match = /([A-Z][a-z]+) Saving Throw: DC (\d+), each ([A-Z][a-z]+) and ([A-Z][a-z]+) in a (\d+)-foot Emanation originating from the [a-z -]+ when the song starts/.exec(ability.description);
+  if (!match || !/has the Charmed condition until the song ends/.test(ability.description)) return undefined;
+  return {
+    name: baseName(ability.name),
+    time,
+    save: ability.save ?? { ability: asAbility(match[1]!.toLowerCase().slice(0, 3)), dc: Number(match[2]) },
+    target: { max: 8, range: 'self', types: [match[3]!.toLowerCase(), match[4]!.toLowerCase()], shape: { kind: 'emanation', feet: Number(match[5]) } },
+    onSuccess: 'none',
+    effects: [{ lures: true }],
+    // Whoever saves is immune to the song for a day: one song a fight comes close without keeping lists.
+    perDay: 1,
+  };
+}
+
 /** "one Humanoid the ghost can see within 5 feet": the creature type an action is for, and its target clause without it. */
 function typedTarget(clause: string): MonsterAction['target'] | undefined {
   const typed = /^one (Aberration|Beast|Celestial|Construct|Dragon|Elemental|Fey|Fiend|Giant|Humanoid|Monstrosity|Ooze|Plant|Undead) /.exec(clause);
@@ -513,7 +529,7 @@ export function monsterSpecials(block: {
   for (const ability of block.otherActions) {
     const name = baseName(ability.name);
     const of = series.find((header) => name.endsWith(` ${header}`));
-    const action = flingAction(ability, 'action') ?? saveAction(ability, 'action') ?? leapAction(ability, 'action');
+    const action = flingAction(ability, 'action') ?? lureAction(ability, 'action') ?? saveAction(ability, 'action') ?? leapAction(ability, 'action');
     add('Action', ability, action, of ? { name: of, ...(last.has(of) ? { after: last.get(of)! } : {}) } : undefined);
     if (of && action) last.set(of, action.name);
     if (series.includes(name) && block.otherActions.some((other) => baseName(other.name).endsWith(` ${name}`))) out.played.add(`Action: ${ability.name}`);

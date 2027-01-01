@@ -19,6 +19,7 @@ import { useFightKeys } from '../battle/useFightKeys.ts';
 import { aimAt, aimedArea, askedOf, isPlaced, sameAim, type AimedArea } from '../battle/aiming.ts';
 import type { AreaMood } from '../battle/AreaShape.tsx';
 import { surgeText } from '../battle/moveTexts.ts';
+import { PLAYED, SURGE_NAMES } from '../battle/surges.ts';
 import { breathText, battleOf, sideOf, squaresOf, type Square, type Steps } from '../battle/contract.ts';
 import { FORM_SPELLS, castPrice, chargesFor, levelName, priceOfUse, storedAt, storesFor } from '../casting.ts';
 import { featureIcon } from '../featureIcons.ts';
@@ -88,6 +89,14 @@ const ATTACK_EXTRAS: readonly { key: AttackExtra; label: string; damageOnly?: bo
   },
 ];
 
+/** What an extra costs once its free use is gone, or while it has none. */
+function extraPrice(key: AttackExtra, member: PartyMember | null, chosen: readonly AttackExtra[]): string {
+  const left = (pool: string): number => member?.resources.find((resource) => resource.key === pool)?.left ?? 0;
+  if (key === 'harm') return chosen.includes('flurry') && left('flurry-of-healing-and-harm') > 0 ? '' : ' (1 Focus)';
+  if (key === 'rend') return left('rend-mind') > 0 ? '' : ' (3 Psionic Energy Die)';
+  return '';
+}
+
 /** The extras an attack offers; some of them ride only on a hit that deals damage, not on a grapple or a shove. */
 const extrasOf = (option: AttackOption, unarmed: UnarmedMode | null) =>
   ATTACK_EXTRAS.filter(({ key, damageOnly }) => option[key] && !(damageOnly && unarmed !== null && unarmed !== 'damage'));
@@ -133,6 +142,11 @@ const CHOICE_NAMES: Readonly<Record<string, string>> = {
   toward: t('Kendine çek'),
   away: t('Uzağa it'),
   focus: '1 Focus',
+  'focus-stun': t('Stunning Strike ile, 2 Focus'),
+  dash: t('Depar'),
+  disengage: t('Geri Çekilme'),
+  dodge: t('Sakınma'),
+  help: t('Yardım'),
   self: t('Zırh Sınıfı bonusu bana'),
   ally: t('Zırh Sınıfı bonusu ona'),
   swap: t('yer değiştir'),
@@ -195,11 +209,15 @@ const TARGET_HINTS: Readonly<Record<string, string>> = {
   'quivering-palm': t('Titreşimi bitirirsin: hedef Dayanıklılık Kurtarma Atışı yapar, 10d12 Güç hasarı alır; başarırsa yarısını.'),
   'inspiring-smite': t('2d8 + Paladin seviyen kadar Geçici Sağlık Puanı, seçtiklerine eşit bölünür. Kimseyi seçmezsen hepsi senin olur.'),
   'bulwark-of-force': t('Seçtiklerin 1 dakika Yarım Siper alır. Kimseyi seçmezsen yalnız sen alırsın.'),
+  'exceptional-training': t('Yoldaşının 5 ft yanındaki bir düşmanı seç: dostlarından birinin ona sıradaki saldırısı Avantajla atılır.'),
+  'primal-companion': t('Ölen yoldaşına dokunursun; 1 dakika sonra bütün Sağlık Puanıyla geri döner. Elindeki en düşük seviyeli Büyü Hanesini harcar.'),
   'telekinetic-movement': t('Önce dostunu seç, sonra konacağı kareyi. Durduğu yerden en çok 30 ft uzağa gider.'),
   'hand-of-ultimate-mercy': t('Ölen dostun 4d10 + İrfan Bonusu Sağlık Puanı ile dirilir. Uzun Dinlenmeye kadar bir kez.'),
 };
 /** What a feature does as a whole, where its name does not say it. */
 const FEATURE_HINTS: Readonly<Record<string, string>> = {
+  'beast-walk': t('Yoldaşın kendi Hareket Hızıyla seçtiğin kareye yürür. Aksiyon harcamaz.'),
+  'exceptional-training': t('Yoldaşına Bonus Aksiyonla komut verdiğin turda o da kendi Bonus Aksiyonunu kullanır.'),
   'nature-magician': t('Wild Shape haklarını tek bir Büyü Hanesine çevirirsin. Uzun Dinlenmeye kadar bir kez.'),
   'elemental-epitome': t('Seçtiğin hasar türüne Direnç kazanırsın; önceki biter.'),
   'warping-implosion': t('Ayrıldığın yerin 30 ft çevresindeki herkes, dostların da, Kuvvet Kurtarma Atışı yapar: başaramayan 3d10 Güç hasarı alıp oraya çekilir, başaran yarısını alır.'),
@@ -246,12 +264,20 @@ const ROOT_HINTS: Readonly<Record<string, string>> = {
   push: t('Silahın kendi ustalığına ek: Büyük ya da daha küçük hedef 10 ft itilir.'),
   topple: t('Silahın kendi ustalığına ek: hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa Düşmüş olur.'),
 };
+/** Their repeated action lays the area anew: a moving Darkness, the pack of Conjure Animals, a Gust of Wind turned another way. */
+const AREA_MOVES: ReadonlySet<string> = new Set(['darkness', 'conjure-animals', 'gust-of-wind', 'moonbeam', 'cloud-of-daggers', 'flaming-sphere']);
 /** Spells whose repeated use puts them on somebody new. */
 const MOVES_ON: ReadonlySet<string> = new Set(['hex', 'hunters-mark']);
+/** Which condition to lift depends on the target: the server takes one it suffers from unless the player names it. */
+const HEALS_WHAT_IS_THERE: ReadonlySet<string> = new Set(['lesser-restoration', 'greater-restoration']);
 /** Features that last: once one is on, using it again spends no further use. */
 const LASTING: ReadonlySet<string> = new Set(['wrath-of-the-sea', 'invoke-duplicity', 'starry-form', 'natures-sanctuary']);
 /** Features that can be used without naming a target. */
 const OPTIONAL_TARGETS: ReadonlySet<string> = new Set(['shadow-step', 'wrath-of-the-sea', 'starry-form', 'clockwork-cavalcade', 'travel-along-the-tree', 'inspiring-smite', 'bulwark-of-force']);
+/** They move another creature and not their user: Telekinetic Movement a friend, a Beast Master's command the beast. */
+const MOVES_ANOTHER: ReadonlySet<string> = new Set(['telekinetic-movement', 'beast-walk']);
+/** Where only one creature is in question, there is nothing to ask. */
+const PICKS_ITSELF: ReadonlySet<string> = new Set(['moonlight-step', 'beast-walk', 'primal-companion']);
 /** Teleports that take others along, who are picked where they stand now. */
 const WITH_GUESTS: ReadonlySet<string> = new Set(['moonlight-step', 'travel-along-the-tree']);
 /** Features of which several forms can be taken at once. */
@@ -397,6 +423,10 @@ const WITHOUT_USES: Readonly<Record<string, string>> = {
   'warping-implosion': ' · 5 Sorcery Point',
   'telekinetic-movement': ' · 1 Psionic Energy Die',
   'psi-powered-leap': ' · 1 Psionic Energy Die',
+  'psychic-veil': ' · 1 Psionic Energy Die',
+  'innate-sorcery': ' · 2 Sorcery Point',
+  'intimidating-presence': ' · 1 Rage',
+  'zealous-presence': ' · 1 Rage',
   'bulwark-of-force': ' · 1 Psionic Energy Die',
   'living-legend': t(' · {level}. seviye Büyü Hanesi harcar', { level: 5 }),
   'illusory-self': t(' · Büyü Hanesiyle yenile'),
@@ -748,7 +778,7 @@ function spellInfo(option: SpellOption): MoveInfo {
   return {
     name: option.name,
     kind: [spellLevelName(option.level), option.concentration && t('Konsantrasyon')].filter(Boolean).join(' · '),
-    cost: option.time,
+    cost: option.time === 'free' ? null : option.time,
     slot,
     price: option.innate ? (option.innate.left !== undefined ? t('Bugün {count} hakkı kaldı', { count: option.innate.left }) : null) : option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.freePool && slot === null ? t('1 {pool} harcar', { pool: option.freePool === 'focus' ? 'Focus Point' : 'Channel Divinity' }) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
     facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? t('Kendisi') : reachOf(option.area?.range ?? option.range), option.area),
@@ -918,8 +948,8 @@ function TurnControls(props: {
   /** Where the creature a spell calls may appear. The square is the player's to name or to leave to the rules. */
   const calls = battle && caster && armed?.kind === 'spell' ? (armed.option.calls ?? null) : null;
   const leap = battle && caster && armed && 'teleport' in armed.option ? (armed.option.teleport ?? calls) : calls;
-  /** Telekinetic Movement moves a friend and not its user: the squares lie around whoever is picked. */
-  const lifting = armed?.kind === 'feature' && armed.option.feature === 'telekinetic-movement';
+  /** Somebody else is moved: the squares lie around whoever is picked. */
+  const lifting = armed?.kind === 'feature' && MOVES_ANOTHER.has(armed.option.feature);
   const mover = lifting ? battle?.fighters.find(({ id }) => id === armed.picked[0]) : caster;
   const leapSquares =
     leap && battle && mover
@@ -1057,7 +1087,7 @@ function TurnControls(props: {
     setArmed({
       kind: 'attack',
       option,
-      twoHanded: false,
+      twoHanded: option.bothHands === true,
       nonlethal: false,
       unarmed: option.unarmedModes?.[0] ?? null,
       mastery: null,
@@ -1086,7 +1116,7 @@ function TurnControls(props: {
       slotLevel,
       points: option.points !== undefined && slotLevel === null && !option.free,
       // What is best depends on the target for these, so the server decides unless the player says otherwise.
-      choice: option.spell === 'enlarge-reduce' || FORM_SPELLS.has(option.spell) || option.choices?.includes('exhaustion') ? null : (option.choices?.[0] ?? null),
+      choice: option.spell === 'enlarge-reduce' || FORM_SPELLS.has(option.spell) || HEALS_WHAT_IS_THERE.has(option.spell) ? null : (option.choices?.[0] ?? null),
       picked: [],
       // With the action spent, only Quickened Spell still gets the spell out.
       metamagic: option.quickenedOnly ? ['quickened-spell'] : [],
@@ -1099,8 +1129,7 @@ function TurnControls(props: {
   const armFeature = (option: FeatureOption) => {
     const start = { option, choice: MANY_CHOICES.has(option.feature) ? null : (option.choices?.[0] ?? null), amount: '' };
     if (!option.targets && !option.choices && !option.area && !option.teleport) return invokeFeature(start, []);
-    // Where only one can come along, there is nothing to ask.
-    setArmed({ kind: 'feature', picked: option.feature === 'moonlight-step' && option.targets?.length === 1 ? [...option.targets] : [], ...start });
+    setArmed({ kind: 'feature', picked: PICKS_ITSELF.has(option.feature) && option.targets?.length === 1 ? [...option.targets] : [], ...start });
   };
 
   /** What tells apart the entries of a feature the server offers once for each ally; null for the others. */
@@ -1126,9 +1155,9 @@ function TurnControls(props: {
     if (option.feature === 'hand-of-healing' && option.choices && option.cost === 'bonus') return t('Flurry of Blows ile başla');
     return '';
   };
-  /** Whom the feature can be aimed at with the choice made; of the Starry Forms only the Archer shoots. */
+  /** Whom the feature can be aimed at with the choice made; of the Starry Forms only the Archer shoots, and a bidden beast needs an enemy only to help against. */
   const targetsOf = ({ option, choice }: Extract<Armed, { kind: 'feature' }>) =>
-    option.feature === 'starry-form' && option.choices && choice !== 'archer' ? undefined : option.targets;
+    (option.feature === 'starry-form' && option.choices && choice !== 'archer') || (option.feature === 'exceptional-training' && choice !== 'help') ? undefined : option.targets;
   const optionalTarget = (option: FeatureOption): boolean => OPTIONAL_TARGETS.has(option.feature) && !runs(option) && !givesAway(option);
 
   /** Whom the attack can go for with what is chosen on it so far. */
@@ -1169,7 +1198,7 @@ function TurnControls(props: {
         ? leap ? (armed.option.guests ?? []) : spellTargetLimit(armed) === 0 ? [] : spellTargets(armed)
         : armed.kind === 'item' || armed.kind === 'power' || armed.kind === 'multi'
           ? (armed.option.targets ?? [])
-          : (targetsOf(armed) ?? []).filter((id) => !leap || lifting || guests || besideLanding(id));
+          : armed.option.feature === 'beast-walk' ? [] : (targetsOf(armed) ?? []).filter((id) => !leap || lifting || guests || besideLanding(id));
   const range = armed && rangeOf(armed);
   const distant = new Set(range ? combat.combatants.filter(({ id, feet }) => aims.includes(id) && (feet ?? 0) > (range.far ?? range.near)).map(({ id }) => id) : []);
   const place = (point: Square, chosen: boolean) => {
@@ -1429,7 +1458,7 @@ function TurnControls(props: {
     ...(withheld.help ? [idle('help', t('Yardım edebileceğin kimse 5 ft içinde değil.'))] : []),
     ...(options.actions > 0 && member ? [byWord('ready', t('Hazırlan')), byWord('influence', t('Etkile'))] : []),
     ...(options.escapes ?? []).map((hold) =>
-      plainMove(hold, { name: HOLDS[hold].name, kind: HOLDS[hold].note, cost: 'action', text: { table: 'action', key: hold } }, HOLD_ICONS[hold], { type: 'escape', actorId, from: hold }),
+      plainMove(hold, { name: HOLDS[hold].name, kind: HOLDS[hold].note, ...(options.slips?.includes(hold) ? { cost: 'movement', price: '5 ft' } : { cost: 'action' }), text: { table: 'action', key: hold } }, HOLD_ICONS[hold], { type: 'escape', actorId, from: hold }),
     ),
     ...(options.mounts ?? []).map((id) =>
       plainMove(`mount:${id}`, { name: 'Mount', kind: nameOf(id), cost: 'movement', price: t('Hareket Hızının yarısı'), text: { table: 'action', key: 'mount' } }, ACTION_ICONS.mount, { type: 'mount', actorId, targetId: id }, nameOf(id)[0]),
@@ -1463,10 +1492,10 @@ function TurnControls(props: {
       group: option.from ? `item:${option.from.key}` : `level:${option.level}`,
       info: {
         ...info,
-        kind: [info.kind, option.again && (MOVES_ON.has(option.spell) ? t('yeni hedefe taşı') : t('sürüyor, yeniden kullan')), option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
+        kind: [info.kind, option.again && (MOVES_ON.has(option.spell) ? t('yeni hedefe taşı') : AREA_MOVES.has(option.spell) ? t('alanını taşı') : t('sürüyor, yeniden kullan')), option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
       },
       picture: <SpellIcon spell={option.spell} tone={rolls?.damage?.[0]?.type ?? (rolls?.healing ? 'healing' : undefined)} />,
-      cost: option.costless ? null : option.time,
+      cost: option.costless || option.time === 'free' ? null : option.time,
       mark: option.innate?.left !== undefined ? String(option.innate.left) : undefined,
       pick: () => armSpell(option),
     };
@@ -1877,6 +1906,7 @@ function TurnControls(props: {
                         }
                       />
                       {label}
+                      {extraPrice(key, member, armed.extras)}
                     </label>
                   ))}
                 </div>
@@ -2104,7 +2134,7 @@ function TurnControls(props: {
               {armed.option.feature === 'beasts-strike' && armed.option.maxTargets === 2 && (
                 <span className="hint">{t('İki vuruş yapar. Tek hedef seçersen ikisi de ona gider.')}</span>
               )}
-              {!wrap && targetsOf(armed) && (
+              {!wrap && armed.option.feature !== 'beast-walk' && targetsOf(armed) && (
                 <PickList
                   ids={targetsOf(armed) ?? []}
                   picked={armed.picked}
@@ -2137,7 +2167,9 @@ function TurnControls(props: {
                     disabled ||
                     ((area !== null || leap !== null) && !placed) ||
                     (MANY_CHOICES.has(armed.option.feature) && !armed.choice) ||
-                    (area === null && armed.option.maxTargets !== undefined && !optionalTarget(armed.option) && armed.picked.length === 0)
+                    (area === null && armed.option.maxTargets !== undefined && targetsOf(armed) !== undefined && !optionalTarget(armed.option) && armed.picked.length === 0) ||
+                    // The blow that stuns needs somebody to land on.
+                    (armed.choice === 'focus-stun' && armed.picked.length === 0)
                   }
                   onClick={() => invokeFeature(armed, armed.picked)}
                 >
@@ -2393,13 +2425,14 @@ function SurgeRow({ surges, value, onPick }: { surges: readonly Surge[]; value: 
   }, [value]);
   return (
     <>
-      <label className="check-line" lang="en">
-        Tamed Surge
+      <label className="check-line">
+        <span lang="en">Tamed Surge</span>
         <select value={value ?? ''} onChange={(event) => onPick(surges.find((surge) => surge === event.target.value) ?? null)}>
           <option value="">{t('Kullanma')}</option>
           {surges.map((surge) => (
             <option key={surge} value={surge}>
-              {termName(surge)}
+              {SURGE_NAMES[surge] ?? termName(surge)}
+              {PLAYED.has(surge) ? '' : t(' (GM anlatır)')}
             </option>
           ))}
         </select>

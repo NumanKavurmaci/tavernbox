@@ -323,6 +323,8 @@ export interface KnownSpell {
   unspoken?: true;
   /** Resource that allows one casting without a spell slot. */
   freeCast?: string;
+  /** A second way to cast it without a slot, from another source: spent before `freeCast` (Magic Initiate's Shield of Faith next to War God's Blessing). */
+  spareCast?: string;
   /** The casting `freeCast` pays for needs no Concentration and lasts a minute (War God's Blessing). */
   freeUnbound?: boolean;
   /**
@@ -898,6 +900,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     if (known) {
       // A spell the character already has gains the ways to cast it without a slot.
       if (freeCast && !known.freeCast) known.freeCast = freeCast;
+      else if (freeCast && freeCast !== known.freeCast && !known.spareCast) known.spareCast = freeCast;
       if (extra.atWill && !known.atWill) known.atWill = extra.atWill;
       return;
     }
@@ -1072,7 +1075,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   for (const once of ['draconic-flight', 'large-form', 'healing-hands', 'celestial-revelation'] as const) if (traits.includes(once)) resourcesMax[once] = 1;
   if (lineage && species.id === 'goliath') resourcesMax['giant-ancestry'] = pb;
   if (lineage?.spell) resourcesMax[`free-cast:${lineage.spell}`] = pb;
-  for (const spell of spells) if (spell.freeCast) resourcesMax[spell.freeCast] ??= 1;
+  for (const spell of spells) for (const pool of [spell.freeCast, spell.spareCast]) if (pool) resourcesMax[pool] ??= 1;
   if (features.includes('favored-enemy')) resourcesMax['free-cast:hunters-mark'] = row.favoredEnemy ?? 2;
   if (features.includes('rage')) resourcesMax['rage'] = row.rages ?? 2;
   if (features.includes('relentless-rage')) resourcesMax['relentless-rage'] = RELENTLESS_RAGE_USES;
@@ -2138,7 +2141,7 @@ export const ASKED_REACTIONS = [
   'autoOpportunityAttack', 'autoShield', 'autoTacticalMind', 'autoIndomitable', 'autoUncannyDodge', 'autoDeflectAttacks', 'autoRetaliation', 'autoCuttingWords', 'autoDarkOnesLuck', 'autoHellishRebuke',
   'warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection',
   'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense',
-  'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'protective-field',
+  'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'protective-field', 'inspiring-movement',
 ] as const satisfies ReadonlyArray<AutoSetting | AutoReaction>;
 export type AskedReaction = (typeof ASKED_REACTIONS)[number];
 
@@ -2550,6 +2553,10 @@ function fitHitPoints(character: Character, content: Content): void {
 }
 
 /** Creates a ready-to-play character from a valid build. Throws BuildError otherwise. */
+/** What the Assassin's Tools of a Rogue are; they go into the pack with the subclass. */
+export const ASSASSINS_TOOLS = ['disguise-kit', 'poisoners-kit'] as const;
+const assassinsTools = (build: CharacterBuild): Array<{ index: string; count: number }> => (build.subclassId === 'assassin' ? ASSASSINS_TOOLS.map((index) => ({ index, count: 1 })) : []);
+
 export function createCharacter(id: string, build: CharacterBuild, content: Content): Character {
   const issues = validateBuild(build, content);
   if (issues.length > 0) throw new BuildError(issues);
@@ -2560,6 +2567,7 @@ export function createCharacter(id: string, build: CharacterBuild, content: Cont
   const inventory: InventoryItem[] = [];
   addItems(inventory, kit.items);
   if (kit.chosenTool && build.classTools?.[0]) addItems(inventory, [{ index: build.classTools[0], count: 1 }]);
+  addItems(inventory, assassinsTools(build));
   let gp = kit.gp;
   if ((build.backgroundKit ?? 'kit') === 'kit') {
     addItems(inventory, background.kit.items);
@@ -2885,8 +2893,11 @@ export function levelUp(character: Character, choices: Partial<CharacterBuild>, 
   if (issues.length > 0) throw new BuildError(issues);
   const before = sheetOf(character, content);
   const after = sheetOf({ ...character, build }, content);
+  const inventory = structuredClone(character.inventory);
+  if (next === SUBCLASS_LEVEL) addItems(inventory, assassinsTools(build).filter(({ index }) => !inventory.some((item) => item.index === index && item.count > 0)));
   return {
     ...structuredClone(character),
+    inventory,
     build: structuredClone(build),
     hp: character.hp + (after.hpMax - before.hpMax),
     xp: Math.max(character.xp, XP_FOR_LEVEL[build.level] ?? 0),

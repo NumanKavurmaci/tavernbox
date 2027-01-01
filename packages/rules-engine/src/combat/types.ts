@@ -53,6 +53,8 @@ export interface ConditionState {
   endsOnDamage?: boolean;
   /** Ends when this caster's Concentration does. */
   concentrationOf?: string;
+  /** Charmed by a song: on its turn the creature walks toward the singer, and what the singer does to it frees nobody. */
+  lures?: true;
   /** Grappled, or Restrained by a net: the DC of the check that gets the creature out. */
   escapeDc?: number;
   /** Hidden: the total of the Dexterity (Stealth) check, which a Wisdom (Perception) check must reach to find the creature. */
@@ -274,6 +276,12 @@ export const EFFECT_IDS = [
   'call-lightning',
   'moonbeam',
   'flaming-sphere',
+  /** An area its caster goes on moving or turning: the Darkness of Shadow Arts, the pack of Conjure Animals, a Gust of Wind. */
+  'darkness',
+  'conjure-animals',
+  /** The slain beast of a Beast Master comes back when the round in `value` starts, or once the fight is over. */
+  'beast-returns',
+  'gust-of-wind',
   'flame-blade',
   'arcane-hand',
   'conjure-fey',
@@ -500,6 +508,10 @@ export interface BeastForm {
   skills: MonsterDef['skills'];
   attacks: MonsterAttack[];
   multiattack?: MonsterDef['multiattack'];
+  /** What its stat block does besides attacking: the Constrict of a Constrictor Snake, the Boulder Toss of a Giant Ape. */
+  actions?: MonsterAction[];
+  /** Standard actions it takes as a Bonus Action: the Nimble Escape of a Panther. */
+  bonusActions?: NonNullable<MonsterDef['passives']>['bonusActions'];
 }
 
 /** A Beast a spell can turn a creature into (Polymorph): the whole stat block, with what tells whom it fits. */
@@ -508,8 +520,6 @@ export interface Shape extends BeastForm {
   hitPoints: number;
   challengeRating: number;
   xp: number;
-  /** What its stat block does besides attacking: the Boulder Toss of a Giant Ape. */
-  actions?: MonsterAction[];
   /**
    * Not a Beast: only Shapechange and True Polymorph give it, and with it
    * what else its stat block has. Its Spellcasting, its Legendary Actions and
@@ -716,6 +726,8 @@ export interface Combatant {
     own: Pick<Combatant, (typeof FORM_KEEPS)[number]> & Partial<Pick<Combatant, (typeof SPELL_FORM_KEEPS)[number] | (typeof WHOLE_FORM_KEEPS)[number]>>;
     /** The spell that gave the form; none for a Druid's Wild Shape. */
     spell?: FormSpell;
+    /** What the Beast does as a Bonus Action (`BeastForm.bonusActions`). */
+    bonusActions?: BeastForm['bonusActions'];
     /** The uses its own limited special actions had left, when the form brought special actions of its own. */
     uses?: Record<string, number>;
   };
@@ -1088,6 +1100,9 @@ export const FEATURE_COMMANDS = [
   'bastion-of-law',
   'awakened-mind',
   'beasts-strike',
+  'beast-walk',
+  'exceptional-training',
+  'primal-companion',
   'tides-of-chaos',
   'arcane-ward',
   'portent',
@@ -1454,7 +1469,7 @@ export type CombatEvent =
   | { type: 'temp_hp'; targetId: string; source: string; tempHp: number }
   | { type: 'condition'; targetId: string; condition: ConditionId; added: boolean; source: string }
   /** A condition it is immune to, or healing where nothing heals it: `source` did nothing to it. */
-  | { type: 'unaffected'; targetId: string; by: ConditionId | 'healing'; source: string }
+  | { type: 'unaffected'; targetId: string; by: ConditionId | 'healing' | 'spell'; source: string }
   | { type: 'effect'; targetId: string; effect: EffectId; added: boolean }
   | {
       type: 'death_save';

@@ -139,8 +139,10 @@ export const RollModeSchema = z.enum(['normal', 'advantage', 'disadvantage']);
  * did not succeed, and the player may spend Heroic Inspiration to roll again.
  * `bonuses` is everything added to the die. The DC is never part of it.
  */
-export interface RollRequestView extends Omit<RollRequest, 'fallback'> {
+export interface RollRequestView extends Omit<RollRequest, 'fallback' | 'by'> {
   characterName: string;
+  /** Tells this question from every other one: an answer carries it, so that a second press never answers the question that came after. */
+  askId: number;
   /** Whose move or turn the roll came up in. */
   actor?: string;
   /** An Initiative roll: the enemies the party sees as the fight begins. */
@@ -431,6 +433,8 @@ export interface CombatantView {
   hp?: number;
   hpMax?: number;
   tempHp?: number;
+  /** Hit Points its Arcane Ward still has, which take damage before its own. Left out without a ward or when it is spent. */
+  ward?: number;
   deathSaves?: { successes: number; failures: number };
   /** Party members only, at 0 Hit Points: it makes no more Death Saving Throws. */
   stable?: true;
@@ -900,7 +904,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * rolled whatever `accept` says; for Heroic Inspiration it says whether to
    * spend it and roll again.
    */
-  z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean() }),
+  z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean(), askId: z.number().int().optional() }),
   /**
    * What a character does with the Short Rest a "rest_asked" offered: how many
    * Hit Point Dice it spends, and the levels of the spell slots Arcane

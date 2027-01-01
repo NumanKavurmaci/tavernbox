@@ -11,6 +11,7 @@ import {
   ATTUNED_REACH,
   HURLED,
   freeCastLeft,
+  freePool,
   psiWarrior,
   rootedReach,
   attackCover,
@@ -72,12 +73,12 @@ import { canHideAt, darkSquares, inShadow, inSightOfFeature, isHidden, sees, sou
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
 import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, picksSquares, aroundWalls, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
-import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, LEVELED, MENDED, QUICKENED, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, surgeOnly, wrestleDc } from './commands.ts';
+import { BEWITCHING, againMark, BLINK_OWED, ILL_OMEN_COST, LEVELED, MENDED, QUICKENED, SPELL_ACTION, beastOf, beastReaches, escapesOf, takesGuest, slipsOut, BEAST_MOVES, BIDDEN, beastHelps, fallenBeast, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, surgeOnly, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
 import { asked, lacking } from './casting-kit.ts';
-import { focusStowed, handsView, type HandsView } from './hands.ts';
+import { bothHands, focusStowed, handsView, type HandsView } from './hands.ts';
 import type { MissingMaterial } from '../spell-components.ts';
 import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, openChoices, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
@@ -261,6 +262,8 @@ export interface AttackOption {
   extra: boolean;
   /** The weapon is Versatile and can be swung two-handed for `twoHandedDamage`. */
   twoHandedDamage?: string;
+  /** Both hands are free for it and it hits harder in them: the grip to offer first. Send `twoHanded` all the same. */
+  bothHands?: true;
   /** Only the extra action of Haste is left for this attack; send `haste: true`. */
   haste: boolean;
   /** Unarmed Strike: what it can do instead of damage; send `unarmed`. */
@@ -365,7 +368,8 @@ export interface SpellOption {
   grown?: FeatureId[];
   name: string;
   level: number;
-  time: 'action' | 'bonus';
+  /** 'free': what a running spell does once a turn without an action (`again`). */
+  time: 'action' | 'bonus' | 'free';
   /** Slot levels the spell can be cast with right now; empty for cantrips. */
   slotLevels: number[];
   /** A casting without a slot is available: a free casting with limited uses, or an invocation's casting at will. Send `free: true`. */
@@ -558,6 +562,8 @@ export interface TurnOptions {
   canEscape: boolean;
   /** What that is; send one as the escape command's `from`. */
   escapes?: Escape[];
+  /** Those of `escapes` that take 5 feet of movement and no action (Wormlike Movement). */
+  slips?: Escape[];
   /** The Help action: whom it can be taken for now, and what it does for each. Costs an action. Left out when there is nobody. */
   help?: HelpTarget[];
   /** Creatures the combatant can get on now (the `mount` command): half its Speed. Left out when there is none. */
@@ -1060,7 +1066,9 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   /** A fight is on a board, and offers the squares to walk to; outside one nobody stands anywhere. */
   const onBoard = enc.board !== undefined;
   // Whoever would take an Opportunity Attack as the creature walks off, as `opportunityAttacks` decides it then.
-  const careful = effect(actor, 'disengage') !== undefined;
+  const safe = effect(actor, 'disengage');
+  // (A counted Disengage covers the feet it has left: `walkRisks` passes over those.)
+  const careful = safe !== undefined && safe.value === undefined;
   const risks =
     ask.risks && onBoard && canMove && enc.mode === 'combat' && !actor.passives?.flyby
       ? walkRisks(
@@ -1077,6 +1085,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
             !effect(foe, 'slow') &&
             !effect(foe, 'confused') &&
             foe.settings?.autoOpportunityAttack !== false,
+          safe?.value,
         )
       : [];
 
@@ -1205,7 +1214,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       const styled = (twoHanded: boolean, attackAction: boolean): number => weaponDamageBonus(actor, def, { melee: !def?.ranged, twoHanded, extra: false, attackAction });
       const damageText = (attackAction: boolean) => ({
         damage: signed(profile.damageDice, profile.damageModifier + styled(false, attackAction) + running.damage),
-        ...(def?.versatileDice && !actor.hasShield ? { twoHandedDamage: signed(def.versatileDice, profile.damageModifier + styled(true, attackAction) + running.damage) } : {}),
+        ...(def?.versatileDice && !actor.hasShield ? { twoHandedDamage: signed(profileOf(actor, def, true).damageDice, profile.damageModifier + styled(true, attackAction) + running.damage) } : {}),
       });
       const aside = damageText(false);
       // Crusher's push rides on any Bludgeoning hit; Tavern Brawler's and the Shield Bash only on hits of the Attack action.
@@ -1221,6 +1230,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
         name: shots ? `${profile.name} (${shots.name})` : profile.name,
         attackBonus: profile.attackBonus + attackExtra(actor) + running.attack,
         ...damageText(true),
+        ...(bothHands(enc, actor, def) ? { bothHands: true as const } : {}),
         damageType: profile.damageType,
         ...(def?.ranged ? {} : { reach }),
         ...(flies ? { range: flies } : {}),
@@ -1385,6 +1395,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     if (own === 'reaction' || own === 'minutes' || known.ritualOnly || mechanics?.onHit) continue;
     // Begun this turn: its repeated action waits for the next.
     if (again && mechanics?.later && turn.begun?.includes(known.index)) continue;
+    if (again && ((mechanics?.againWhen && !mechanics.againWhen(actor)) || turn.once.includes(againMark(known.index)))) continue;
     // A spell for its caster alone that would do nothing for it now (Arcane Vigor with no Hit Point Dice left, or unhurt).
     if (!again && mechanics?.target.type === 'self' && mechanics.fits && !mechanics.fits(actor)) continue;
     if (cantripsOnly && !again && known.level > 0) continue;
@@ -1400,19 +1411,20 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const bewitched = !lent && !again && known.index === 'misty-step' && turn.once.includes(BEWITCHING);
     // Elder Champion, Swift Spells: a spell that takes an action takes the Bonus Action while that is free.
     const swift = !lent && own === 'action' && hasBonus && effect(actor, 'elder-champion') !== undefined;
-    if (!bewitched && !quickenedOnly && !forAttack && !swift && (own === 'bonus' ? !hasBonus : !hasMagic)) continue;
+    if (!bewitched && !quickenedOnly && !forAttack && !swift && (own === 'free' ? isIncapacitated(actor) : own === 'bonus' ? !hasBonus : !hasMagic)) continue;
     // What a higher slot adds nothing to is offered at the lowest one alone.
     const slotLevels = again ? [] : lent ? lent.choice : turn.slotSpent ? [] : payable(actor, known).slice(0, !mechanics && known.flat ? 1 : undefined);
     // An invocation's casting, some of them on the Warlock alone. One with Shadows asks for Dim Light or Darkness: cover to hide in stands for it.
     const freeSelf = lent ? lent.spell.self === true : known.atWill === 'self';
     const atWill = !lent && known.atWill !== undefined && (known.index !== 'invisibility' || inShadow(enc, actor)) && (!freeSelf || !mechanics?.fits || mechanics.fits(actor));
     const free = !again && (lent ? lent.choice.length === 0 && lent.levels.length > 0 : bewitched || atWill || freeCastLeft(actor, known));
+    const pool = freePool(actor, known);
     const burn = overchannelDice(actor);
     const overchannel = !lent && !again && overchannels(actor, known) && resource(actor, 'overchannel') > 0 && slotLevels.some((level) => level <= 5);
     // Psionic Sorcery: Sorcery Points equal to the level of a Psionic Spell pay in place of a slot.
     const psionic = !lent && !again && hasFeature(actor, 'psionic-sorcery') && known.source === 'subclass' && known.level >= 1 && points >= known.level;
     // Misty Wanderer: a willing creature within 5 feet can come along.
-    const guests = known.index === 'misty-step' && hasFeature(actor, 'misty-wanderer') ? others.filter((c) => !hostile(actor, c) && isActive(c) && within(enc, c, actor, 5)).map((c) => c.id) : [];
+    const guests = takesGuest(actor, known.index) ? others.filter((c) => !hostile(actor, c) && isActive(c) && within(enc, c, actor, 5)).map((c) => c.id) : [];
     if ((known.level > 0 || lent) && slotLevels.length === 0 && !free && !again && !psionic) continue;
     if (full(known.index, mechanics)) continue;
     // With no slot to cast the spell on someone else, the Warlock is its only target; an item that works on its bearer alone has no other either.
@@ -1428,7 +1440,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       time: quickenedOnly || swift ? 'bonus' : own,
       slotLevels,
       free,
-      ...(free && !lent && !atWill && !bewitched && (known.freeCast === 'channel-divinity' || known.freeCast === 'focus') ? { freePool: known.freeCast } : {}),
+      ...(free && !lent && !atWill && !bewitched && (pool === 'channel-divinity' || pool === 'focus') ? { freePool: pool } : {}),
       ...(lent ? { from: lent.from } : {}),
       ...((atWill || lent) && freeSelf && !again ? { freeSelf } : {}),
       ...(again ? { again: true } : {}),
@@ -1566,7 +1578,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       const leap = leapOf(featureLeap(actor, 'shadow-step', 'focus')).teleport;
       if (leap) {
         const targets = foes.filter((c) => isActive(c) && within(enc, actor, c, leap.feet + REACH)).map((c) => c.id);
-        features.push({ feature: 'shadow-step', cost: 'bonus', uses: focus, choices: ['focus'], teleport: leap, ...(targets.length > 0 ? { targets, maxTargets: 1 } : {}) });
+        features.push({ feature: 'shadow-step', cost: 'bonus', uses: focus, choices: ['focus', ...(hasFeature(actor, 'stunning-strike') && !turn.stunUsed && focus > 1 && targets.length > 0 ? ['focus-stun'] : [])], teleport: leap, ...(targets.length > 0 ? { targets, maxTargets: 1 } : {}) });
       }
     }
   }
@@ -1826,6 +1838,15 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     if (targets.length > 0 && hasBonus) features.push({ ...strikes, cost: 'bonus' });
     // Or one attack of the Attack action: send choice 'attack'.
     if (targets.length > 0 && canAttack && !turn.pactOnly) features.push({ ...strikes, cost: 'action', choices: ['attack'] });
+    // It walks in its master's turn as it likes: to a square it can reach.
+    const squares = beast && enc.board ? walkable(enc, beast).map(([x, y]) => ({ x, y })) : [];
+    if (beast && squares.length > 0) features.push({ feature: 'beast-walk', cost: 'free', targets: [beast.id], maxTargets: 1, teleport: { feet: beast.turn.movement, sight: false, only: squares } });
+    if (beast && hasFeature(actor, 'exceptional-training') && beast.turn.once.includes(BIDDEN) && !beast.turn.bonusUsed) {
+      const helped = beastHelps(enc, beast).map((c) => c.id);
+      features.push({ feature: 'exceptional-training', cost: 'free', choices: BEAST_MOVES.filter((id) => id !== 'help' || helped.length > 0), ...(helped.length > 0 ? { targets: helped, maxTargets: 1 } : {}) });
+    }
+    const fallen = fallenBeast(enc, actor);
+    if (fallen && hasMagic && slotLevels.length > 0) features.push({ feature: 'primal-companion', cost: 'action', targets: [fallen.id], maxTargets: 1 });
   }
   if (hasFeature(actor, 'starry-form')) {
     const form = effect(actor, 'starry-form');
@@ -2003,7 +2024,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     });
   }
 
-  const escapes = hasAction ? escapesOf(actor) : [];
+  const slips = escapesOf(actor).filter((from) => slipsOut(actor, from));
+  const escapes = escapesOf(actor).filter((from) => hasAction || slips.includes(from));
   const help = hasAction ? helpTargets(enc, actor) : [];
   /** What an attack costs when the place that offers it did not say. */
   const attackCost = (attack: Omit<AttackOption, 'cost'>): AttackCost =>
@@ -2104,6 +2126,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     standardActions,
     canEscape: escapes.length > 0,
     ...(escapes.length > 0 ? { escapes } : {}),
+    ...(slips.length > 0 ? { slips } : {}),
     ...(help.length > 0 ? { help } : {}),
     ...(mounts.length > 0 ? { mounts } : {}),
     ...(actor.concentration ? { drops: actor.concentration } : {}),

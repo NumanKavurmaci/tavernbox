@@ -4,6 +4,7 @@ import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange, specialW
 import { all, bonusActions, effectiveSpeed, has, hostile, isActive, isIncapacitated, present, ready, profileOf, threats } from './core.ts';
 import { sees, sought, stealthOf } from './sight.ts';
 import { ANY_WAY, closeCost, longWayRound, reachOf, riderOf, routeInSight, routeToCover, within } from './space.ts';
+import { bothHands } from './hands.ts';
 import { leapSpot, planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
 import { RuleError, currentId, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
 
@@ -15,7 +16,7 @@ import { RuleError, currentId, type CombatCommand, type CombatEvent, type Combat
 
 const hasRangedOption = (actor: Combatant): boolean => shotRange(actor) !== undefined;
 
-function attackCommands(actor: Combatant, target: Combatant, sameZone: boolean): CombatCommand[] {
+function attackCommands(enc: Encounter, actor: Combatant, target: Combatant, sameZone: boolean): CombatCommand[] {
   // Monsters, and Druids in a Beast form.
   if (actor.attacks) {
     const byDamage = [...actor.attacks].sort(
@@ -31,10 +32,10 @@ function attackCommands(actor: Combatant, target: Combatant, sameZone: boolean):
     .map((w) => {
       const profile = profileOf(actor, w.def);
       const penalty = sameZone && w.def.ranged ? 4 : 0;
-      return { index: w.def.index, score: averageDamage(profile.damageDice) + profile.damageModifier + profile.attackBonus - penalty };
+      return { def: w.def, score: averageDamage(profile.damageDice) + profile.damageModifier + profile.attackBonus - penalty };
     })
     .sort((a, b) => b.score - a.score);
-  const commands = scored.map((w): CombatCommand => ({ type: 'attack', actorId: actor.id, targetId: target.id, weapon: w.index }));
+  const commands = scored.map((w): CombatCommand => ({ type: 'attack', actorId: actor.id, targetId: target.id, weapon: w.def.index, ...(sameZone && bothHands(enc, actor, w.def) ? { twoHanded: true } : {}) }));
   if (sameZone) commands.push({ type: 'attack', actorId: actor.id, targetId: target.id, weapon: 'unarmed' });
   return commands;
 }
@@ -214,7 +215,7 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     }
     if (!stillThisTurn()) break;
     if (me().turn.actions > 0 && special('action')) continue;
-    if (attackCommands(me(), target, sameZone).some(attempt)) continue;
+    if (attackCommands(enc, me(), target, sameZone).some(attempt)) continue;
     // A creature that cannot attack (a familiar) distracts the enemy it came up to, for whoever strikes next;
     // one that flies by untouched goes back to its master's side afterwards.
     if (me().turn.actions > 0 && me().companion === 'familiar') {

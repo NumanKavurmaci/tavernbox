@@ -50,9 +50,9 @@ export interface ReactionAsked {
    * `miss`: an attack of `by` on `target` is about to miss. `damage`: `target` is about to take `amount`. `hurt`: `target`
    * has taken it from `by`. `leave`: `by` walks out of reach. `near`: `by` comes into it. `spell`: `by` casts one.
    * `fall`: `target` drops `amount` feet. `failed`: a d20 of `target` just failed. `dying`: `target` is about to make a
-   * Death Saving Throw.
+   * Death Saving Throw. `struck`: `by`'s own attack has hit `target`. `ended`: `by` has ended its turn next to the creature asked.
    */
-  when: 'attack' | 'hit' | 'miss' | 'damage' | 'hurt' | 'leave' | 'near' | 'spell' | 'fall' | 'failed' | 'dying';
+  when: 'attack' | 'hit' | 'miss' | 'damage' | 'hurt' | 'leave' | 'near' | 'spell' | 'fall' | 'failed' | 'dying' | 'struck' | 'ended';
   /** Names of the creatures it is about. */
   by?: string;
   target?: string;
@@ -83,6 +83,8 @@ export interface RollRequest {
   source: string;
   /** An attack roll: the name of the creature it is made against. */
   target?: string;
+  /** A saving throw somebody else forces: their name, who need not be the one whose turn it is. */
+  by?: string;
   /** Everything added to the die, by where it comes from. */
   bonuses: RollBonus[];
   mode: RollMode;

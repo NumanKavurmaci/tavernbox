@@ -116,16 +116,20 @@ export interface SpellMechanics {
   choices?: readonly string[] | ((caster: Combatant) => readonly string[] | undefined);
   /** Whether a choice does for a target: a form is no stronger than whoever takes it (Polymorph). A choice no target can take is not offered. */
   choiceFits?(choice: string, target: Combatant, caster: Combatant): boolean;
+  /** Whether a choice would do something for a target. One that helps nobody in reach is not offered; cast all the same, the spell does what it can. */
+  choiceHelps?(choice: string, target: Combatant): boolean;
   /** While the caster has this effect from an earlier casting, casting again costs no spell slot. */
   again?: EffectId;
-  /** Casting time and targets of the repeated action, where they differ from the first casting. */
-  againTime?: 'action' | 'bonus';
+  /** Casting time and targets of the repeated action, where they differ from the first casting. 'free' takes no action, once a turn. */
+  againTime?: 'action' | 'bonus' | 'free';
   againTarget?: SpellTarget;
   /** The target gains nothing from cover against the spell (Sacred Flame). */
   noCover?: true;
   /** The spell is aimed with a ranged attack roll: a Reflective Carapace throws it back. */
   ranged?: true;
   againFits?(target: Combatant, caster: Combatant, enc: Encounter): boolean;
+  /** When the repeated action is open at all: once the caster has walked this turn (Conjure Animals). */
+  againWhen?(caster: Combatant): boolean;
   /** The repeated action is for later turns: not in the turn the spell was cast (Witch Bolt, Heat Metal). */
   later?: true;
   /** True Strike: the spell is an attack with a carried weapon. */

@@ -151,12 +151,16 @@ const sourceName = (source: string): string => FEATURE_NAMES[source] ?? findSpel
 
 /* ------------------------------ lines ------------------------------ */
 
+/** Dice the party puts on an enemy's d20: it rolled them or named the spell, so they are told where the enemy's own bonus is not. */
+const PARTY_DICE: ReadonlySet<string> = new Set(['Cutting Words', 'Bend Luck', 'Cosmic Omen', 'Improve Fate', 'Mind Sliver', 'Synaptic Static', 'Bane']);
+
 /** A d20 as it is told, with what gave it Advantage or Disadvantage. `bare`: the die alone, for a creature whose bonus is not the table's to know. */
 function d20(roll: D20Detail, say: Phrases, bare = false): string {
   const why = roll.mode === 'normal' ? [] : [...new Set(roll[roll.mode])].map((reason) => (say.circumstances as Readonly<Record<string, string>>)[reason] ?? say.word(sourceName(reason)));
   const die = roll.rolls.length > 1 ? `d20 ${roll.rolls.join('/')} (${say.term(roll.mode)}${why.length > 0 ? `: ${why.join(', ')}` : ''})` : `d20 ${roll.natural}`;
-  if (bare) return `${die}${say.hidden}`;
-  const extra = roll.extra.map((entry) => ` ${signed(entry.value)} ${say.word(entry.label)}`).join('');
+  const told = (entries: D20Detail['extra']): string => entries.map((entry) => ` ${signed(entry.value)} ${say.word(entry.label)}`).join('');
+  if (bare) return `${die}${told(roll.extra.filter((entry) => PARTY_DICE.has(entry.label)))}${say.hidden}`;
+  const extra = told(roll.extra);
   return `${die} ${signed(roll.modifier)}${extra} = ${roll.total}`;
 }
 
@@ -264,7 +268,8 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         lines.push(event.amount > 0 ? say.heal(name(event.targetId), event.amount, say.word(event.source)) : say.unhurt(name(event.targetId), say.word(event.source)));
         break;
       case 'unaffected':
-        lines.push(event.by === 'healing' ? say.unhealed(name(event.targetId), say.word(event.source)) : say.immune(name(event.targetId), say.term(event.by), PLAIN_SOURCES.has(event.source) ? undefined : say.word(sourceName(event.source))));
+        if (event.by === 'spell') lines.push(say.unreached(name(event.targetId), say.word(sourceName(event.source))));
+        else lines.push(event.by === 'healing' ? say.unhealed(name(event.targetId), say.word(event.source)) : say.immune(name(event.targetId), say.term(event.by), PLAIN_SOURCES.has(event.source) ? undefined : say.word(sourceName(event.source))));
         break;
       case 'temp_hp':
         lines.push(say.tempHp(name(event.targetId), event.tempHp, say.word(event.source)));

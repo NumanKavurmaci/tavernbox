@@ -71,7 +71,7 @@ export function RollPrompt({ game }: { game: GameView }) {
           onDone={game.dismissCheck}
         />
       ) : (
-        asked && <Question key={turns.current.count} game={game} request={asked} thrown={asked === sent} fresh={sent !== null} onThrow={setSent} />
+        asked && <Question key={turns.current.count} game={game} request={asked} thrown={asked === sent || (sent?.askId !== undefined && sent.askId === asked.askId)} fresh={sent !== null} onThrow={setSent} />
       )}
     </>
   );

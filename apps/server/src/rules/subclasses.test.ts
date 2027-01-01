@@ -208,6 +208,8 @@ describe('War Domain', () => {
     const enc = pit(me, 6, ['lira']);
     const option = turnOptions(enc, me).spells.find((spell) => spell.spell === 'shield-of-faith')!;
     expect(option).toMatchObject({ free: true });
+    // The casting of the day from Magic Initiate goes first; once it is gone the blessing pays.
+    enc.combatants[me]!.resources!['free-cast:shield-of-faith'] = 0;
     const slots = [...enc.combatants[me]!.slots!];
     const blessed = act(enc, { type: 'cast', actorId: me, spell: 'shield-of-faith', targets: ['lira'], free: true }, noDice);
     expect(blessed.encounter.combatants[me]).toMatchObject({ slots, resources: { 'channel-divinity': 2 } });
@@ -761,7 +763,7 @@ describe('Warrior of Shadow', () => {
   it('Improved Shadow Step needs no shadows and ends in an Unarmed Strike', () => {
     const enc = dark(11, false);
     const options = turnOptions(enc, me).features.filter((feature) => feature.feature === 'shadow-step');
-    expect(options).toEqual(expect.arrayContaining([expect.objectContaining({ choices: ['focus'], teleport: { feet: 60, sight: true }, targets: ['o1', 'o2'], maxTargets: 1 })]));
+    expect(options).toEqual(expect.arrayContaining([expect.objectContaining({ choices: ['focus', 'focus-stun'], teleport: { feet: 60, sight: true }, targets: ['o1', 'o2'], maxTargets: 1 })]));
     const step = act(enc, use(me, 'shadow-step', { at: { x: 11, y: 6 }, choice: 'focus', targets: ['o2'] }), d20s([15, 3], 3));
     expect(step.encounter.combatants[me]!.zone).toBe('far');
     expect(melee(step.encounter, me)).toEqual(['o2']);
@@ -826,7 +828,8 @@ describe('Circle of the Moon', () => {
     expect(codes(me)).toEqual([]);
 
     const enc = pit(me, 6);
-    const form = enc.combatants[me]!.forms![0]!;
+    // A Beast both druids know, to tell the circle's part from the form's.
+    const form = enc.combatants[me]!.forms!.find(({ index }) => index === 'constrictor-snake')!;
     const shaped = act(enc, use(me, 'wild-shape', { choice: form.index }), noDice).encounter;
     const druid = shaped.combatants[me]!;
     expect(druid.tempHp).toBe(18);

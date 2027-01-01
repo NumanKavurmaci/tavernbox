@@ -424,7 +424,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
       const request = pendingRoll?.request;
       // A roll left as it was has been seen already, and a Reaction is no roll of theirs.
       rolledRef.current = request && request.kind !== 'reaction' && (accept || request.kind !== 'inspiration') ? request : null;
-      send({ type: 'answer_roll', characterId, accept });
+      send({ type: 'answer_roll', characterId, accept, ...(request ? { askId: request.askId } : {}) });
     },
     [send, pendingRoll],
   );

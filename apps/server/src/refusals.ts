@@ -174,6 +174,7 @@ const BY_CODE: Readonly<Record<string, string>> = {
   'no-concentration': 'Karakterin bir büyüye konsantre değil.',
   slowed: 'Slow altındayken aynı turda hem Aksiyon hem Bonus Aksiyon yapılamaz.',
   'too-soon': 'Bunu ancak sonraki turunda yeniden yapabilirsin.',
+  'walk-first': 'Bunu ancak bu turda yürüdükten sonra yapabilirsin.',
   'not-owned': 'Bu eşya çantada yok.',
   dead: 'Ölü bir karakter dinlenemez.',
   helpless: 'Karakterin şu an hiçbir şey yapamaz.',

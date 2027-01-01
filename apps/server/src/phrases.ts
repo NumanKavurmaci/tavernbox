@@ -176,6 +176,7 @@ const tr = {
   heal: (who: string, amount: number, source: string): string => `${who}, ${amount} Sağlık Puanı kazanıyor (${source}).`,
   unhurt: (who: string, source: string): string => `${who} zaten tam Sağlık Puanında (${source}).`,
   unhealed: (who: string, source: string): string => `${who} şu an iyileşemiyor: ${source} Sağlık Puanı kazandırmadı.`,
+  unreached: (who: string, spell: string): string => `${spell}, ${who} üzerinde etkisiz: bulunduğu yere ulaşamıyor.`,
   immune: (who: string, condition: string, from?: string): string => `${who} bağışık: ${condition} olmadı${from ? ` (${from})` : ''}.`,
   /** `from`: the spell, feature or attack that brought it. */
   condition: (who: string, condition: string, added: boolean, from?: string): string => `${who} artık ${condition}${added ? '' : ' değil'}${from ? ` (${from})` : ''}.`,
@@ -497,6 +498,7 @@ const en: Phrases = {
   heal: (who, amount, source) => `${who} regains ${amount} Hit Points (${source}).`,
   unhurt: (who, source) => `${who} already has all its Hit Points (${source}).`,
   unhealed: (who, source) => `${who} cannot be healed now: ${source} restores no Hit Points.`,
+  unreached: (who, spell) => `${spell} does nothing to ${who}: it cannot reach where they stand.`,
   immune: (who, condition, from) => `${who} is immune: not ${condition}${from ? ` (${from})` : ''}.`,
   condition: (who, condition, added, from) => `${who} is ${added ? 'now' : 'no longer'} ${condition}${from ? ` (${from})` : ''}.`,
   effect: (who, effect, added) => `${who}: ${effect} ${added ? 'begins' : 'ends'}.`,

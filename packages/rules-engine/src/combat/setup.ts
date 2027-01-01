@@ -6,6 +6,7 @@ import {
   armorClass,
   characterModifiers,
   sheetOf,
+  ASSASSINS_TOOLS,
   hitPointMaximum,
   remainingResources,
   usesMax,
@@ -149,7 +150,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(character.portent?.length ? { portent: [...character.portent] } : {}),
     ...(character.stored && Object.keys(character.stored).length > 0 ? { stored: structuredClone(character.stored) } : {}),
     gp: character.gp,
-    gear: character.inventory.filter((item) => item.count > 0).map((item) => item.index),
+    // Assassin's Tools: an Assassin has its kits, whenever it was made.
+    gear: [...character.inventory.filter((item) => item.count > 0).map((item) => item.index), ...(sheet.subclassId === 'assassin' ? ASSASSINS_TOOLS : [])],
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && shotBy(weapons, item.index)).map((item) => [item.index, item.count])),
@@ -261,6 +263,8 @@ function beastForm(def: MonsterDef): BeastForm {
     skills: { ...def.skills },
     attacks: def.attacks.map((attack) => ({ ...attack, damage: attack.damage.map((roll) => ({ ...roll })) })),
     ...(def.multiattack ? { multiattack: def.multiattack.map((entry) => ({ ...entry, options: [...entry.options] })) } : {}),
+    ...(def.actions?.length ? { actions: structuredClone([...def.actions]) as MonsterAction[] } : {}),
+    ...(def.passives?.bonusActions ? { bonusActions: [...def.passives.bonusActions] } : {}),
   };
 }
 
@@ -290,7 +294,7 @@ function shapesOf(content: Content, greater: boolean): Shape[] {
       const def = content.monster(index);
       if (!def) return [];
       const { int, wis, cha } = def.abilities;
-      const shape: Shape = { ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp, ...(def.actions?.length ? { actions: structuredClone([...def.actions]) as MonsterAction[] } : {}) };
+      const shape: Shape = { ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp };
       if (beasts.includes(index)) return [shape];
       const { legendaryResistance: _, ...passives } = def.passives ?? {};
       return [
@@ -727,6 +731,8 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   // The companions as the fight left them: one that dropped to 0 Hit Points is no longer in the combatant's record.
   const companions = (combatant.companions ?? []).map(({ hp: before, ...companion }) => {
     const body = followers.find((c) => c.companion === companion.kind && c.nth === companion.nth && !c.gone);
+    // Its Ranger has called the slain beast back: it is there before anything else happens.
+    if (companion.kind === 'primal' && combatant.effects.some((state) => state.id === 'beast-returns')) return companion;
     const hp = body ? (body.hp < body.hpMax ? body.hp : undefined) : before;
     return { ...companion, ...(hp !== undefined ? { hp } : {}) };
   });

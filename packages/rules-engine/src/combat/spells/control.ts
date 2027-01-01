@@ -4,7 +4,7 @@ import { SIZES, type AreaShape, type ConditionId, type DamageType } from '../../
 import { GUST_FEET, addCondition, breakConcentration, dispel, spellBreaker, dominate, enchanted, addEffect, exile, fall, forOneMinute, grantTempHp, hostile, all, applyDamage, burst, present, rollDamage, slay, spellSaveDc, stopTime, removeConditions, rollSave, shove, sizeRank, takeForm, unsaddle, untilEndOfNextTurn, untilStartOfNextTurn, type Ctx } from '../core.ts';
 import { flying, settle } from '../space.ts';
 import { RuleError, type Combatant, type ConditionState, type EffectState, type Shape } from '../types.ts';
-import { areaDamage, banish, bind, concentrate, damage, dice, hazard, held, keepRunning, saveForDamage, spoken, touch, wall } from './helpers.ts';
+import { areaDamage, banish, bind, concentrate, damage, dice, hazard, held, keepRunning, saveForDamage, spoken, steerable, touch, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const humanoid = (target: Combatant): boolean => target.creatureType === 'humanoid';
@@ -599,9 +599,14 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'gust-of-wind': {
     time: 'action',
     target: { type: 'area', max: 3, range: 'self', shape: { kind: 'line', feet: 60, width: 10, own: true } },
+    again: 'gust-of-wind',
+    againTime: 'bonus',
+    later: true,
     cast(c) {
-      concentrate(c);
-      for (const target of c.targets) {
+      if (!c.again) concentrate(c);
+      steerable(c, 'gust-of-wind');
+      // Turned another way with a Bonus Action, the wind waits for whoever ends a turn in it.
+      for (const target of c.again ? [] : c.targets) {
         if (!rollSave(c.ctx, target, 'str', c.dc, { source: c.spell.index })) shove(c.ctx, target, c.caster, GUST_FEET);
       }
       hazard(c, 'str', '', 'bludgeoning', 'all', true, { causes: 'push' });
