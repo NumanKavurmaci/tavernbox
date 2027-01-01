@@ -2,7 +2,7 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
-## Sıradaki sürüm
+## 1.1.0 Beta (1 Ocak 2027)
 
 Birden çok sınıf, beta öncesi kural düzeltmeleri ve yeni masa ayarları.
 
@@ -40,6 +40,10 @@ Birden çok sınıf, beta öncesi kural düzeltmeleri ve yeni masa ayarları.
   büyüyü bilen sınıfın kabiliyetini kullanıyor.
 - Yapay zekâ GM'in süresi, bir oyuncunun zar atması beklenirken işlemiyor. Durdurulan tur artık zar istemiyor.
 - Haritada hedefin uzaklığı adını örtmüyor, en alt sıradakilerin adı kesilmiyor.
+- Büyü malzemesi açıkken Warrior of Shadow, Shadow Arts ile Darkness'ı malzemesiz yapıyor. Psychic Spells, Telekinetic,
+  Telekinetic Master ve Illusionist'in illüzyonları da kitabın tanıdığı kadar serbest.
+- Hamle sırasında uzun adlar bölünmüyor, telefonda üst üste binmiyor.
+- GM'in masaya koyabildiği sahneler masanın diliyle listeleniyor.
 
 ## 1.0.14 Alpha (1 Ocak 2027)
 

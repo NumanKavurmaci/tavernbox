@@ -28,7 +28,7 @@ body:
     attributes:
       label: Version / Sürüm
       description: The setup panel fills it in. It is also in the name of the file you downloaded. / Kurulum paneli kendisi yazar. İndirdiğin dosyanın adında da yazar.
-      placeholder: 1.0.14-alpha
+      placeholder: 1.1.0-beta
     validations:
       required: true
   - type: dropdown
