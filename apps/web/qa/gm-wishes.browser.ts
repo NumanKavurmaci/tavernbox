@@ -76,7 +76,8 @@ describe('a player', () => {
     const table = await seat({ lira: 'Lira', doran: 'Doran' });
     const [lira, doran] = table.players;
     const page = await table.look(doran!.user);
-    await page.locator('#side-panel').waitFor();
+    // The panel stands before the line is open, and a level from before that is no news to this page.
+    await page.locator('.topbar .status-open').waitFor();
     await table.act('grant', { character: lira!.characterId, next_level: true });
     const own = await lira!.user.sit(`${table.base.replace('http', 'ws')}/ws`, table.partyId);
     own.send({ type: 'level_up', characterId: lira!.characterId, choices: {} });
