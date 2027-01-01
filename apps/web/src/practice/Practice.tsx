@@ -171,9 +171,9 @@ function Heroes({ options, setup, onChange }: Part) {
     <>
       {alive.length > 0 && (
         <optgroup label={t('Karakterlerim')}>
-          {alive.map(({ id, name, className, level: own }) => (
+          {alive.map(({ id, name, className, classLine, level: own }) => (
             <option key={id} value={`character:${id}`}>
-              {`${name} · ${className} ${own}`}
+              {`${name} · ${classLine ?? `${className} ${own}`}`}
             </option>
           ))}
         </optgroup>

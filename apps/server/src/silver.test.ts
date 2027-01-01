@@ -101,7 +101,7 @@ describe('silver changing hands', () => {
 
   it('is spent and taken by the GM', () => {
     const { game, ids: [lira], gp } = table();
-    expect(game.giveItems(lira, [], -0.5)).toContain('-5 SP');
+    expect(game.giveItems(lira, [], -0.5)).toContain('paid 5 SP');
     expect(gp(lira)).toBe(9.5);
     game.takeItems(lira, [], 0.3);
     expect(gp(lira)).toBe(9.2);
@@ -157,4 +157,13 @@ describe('the sentences about coins', () => {
     expect(PHRASES.en.sold('Lira', 'Mirza', '1 x Club', 0.5)).toBe('Lira sold to Mirza for 5 SP: 1 x Club.');
     for (const text of ['Lira has only 9 GP 6 SP', 'Lira has only 6 SP: 2 x Club costs 1 GP', '2 SP cannot be split among 3', 'This table counts whole GP only', 'The smallest coin is a Silver Piece: 0.1 GP', 'Revivify needs Material components worth 300 GP, and Lira has 9 GP 6 SP']) expect(refusal('tr', text), text).toMatch(/\.$/);
   });
+});
+
+it('says that coins were paid, and not that a debt was received', () => {
+  const { game } = table();
+  const [hero] = game.party;
+  const before = hero!.gp;
+  expect(game.giveItems(hero!.id, [], -0.3)).toBe(`${hero!.build.name} paid 3 SP.`);
+  expect(game.giveItems(hero!.id, [{ index: 'torch', count: 2 }], -0.2)).toBe(`${hero!.build.name} paid 2 SP and received: 2 x Torch.`);
+  expect(game.party[0]!.gp).toBeCloseTo(before - 0.5);
 });

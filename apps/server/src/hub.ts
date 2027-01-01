@@ -242,6 +242,13 @@ export class Hub {
     if (!this.game.humanGm) this.ai?.request();
   }
 
+  /** Who plays whom has changed: an open round may have nobody left to wait for. */
+  private countSpeakers(): void {
+    if (!this.gathering.open) return;
+    this.gathering.check();
+    this.tellRound();
+  }
+
   private tellRound(): void {
     for (const [socket, player] of this.sockets) this.send(socket, { type: 'round', round: this.gathering.view(player.characterId) });
   }
@@ -603,10 +610,7 @@ export class Hub {
     for (const { request } of this.game.rollRequests()) if (!this.game.answers(request.characterId)) this.settleRoll(request.characterId);
     // Nobody chooses for them any more: the rest goes on once everyone still at the table has chosen.
     this.game.releaseRest();
-    if (this.gathering.open) {
-      this.gathering.check();
-      this.tellRound();
-    }
+    this.countSpeakers();
     if (player.characterId) this.broadcastParty();
     if (!this.isOnline(player.user.id)) this.broadcast({ type: 'table', table: this.tableView() });
   }
@@ -701,6 +705,7 @@ export class Hub {
         if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
         if (message.characterId === null) player.characterId = null;
         else this.claim(player, message.characterId);
+        this.countSpeakers();
         return this.broadcastParty();
       case 'roll':
         this.game.rollDice(player.user.username, message.expression, message.reason);
@@ -811,7 +816,8 @@ export class Hub {
       }
       case 'remove_character':
         this.own(player, message.characterId);
-        return this.game.removeCharacter(message.characterId);
+        this.game.removeCharacter(message.characterId);
+        return this.countSpeakers();
       case 'level_up':
         this.own(player, message.characterId);
         this.game.levelUp(message.characterId, message.choices);

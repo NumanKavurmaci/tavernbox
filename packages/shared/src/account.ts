@@ -192,7 +192,7 @@ export interface PracticeOptions {
   /** Ready-made heroes of every class and subclass; the subclass counts from level 3 on. */
   heroes: Array<{ id: string; className: string; subclassName: string }>;
   /** The user's own characters. They take part as copies, rested. */
-  characters: Array<{ id: string; name: string; className: string; level: number; dead: boolean }>;
+  characters: Array<{ id: string; name: string; className: string; level: number; /** Each class with its level, for one with several. */ classLine?: string; dead: boolean }>;
   monsters: Array<{ index: string; name: string; cr: number; xp: number }>;
   /** By level, from 1: the Experience Points one character of it adds to what a fight may be worth. */
   budgets: Array<{ low: number; moderate: number; high: number }>;

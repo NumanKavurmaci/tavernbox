@@ -141,6 +141,15 @@ describe('collecting the actions of a party', () => {
     expect(answered).toHaveLength(1);
   });
 
+  it('does not wait for a player who plays nobody any more', async () => {
+    const { seats, answered } = table();
+    seats.ada.say({ type: 'action', text: 'I listen at the door.' });
+    seats.bora.say({ type: 'action', text: 'I lift the bar.' });
+    seats.cem.say({ type: 'claim', characterId: null });
+    await settled();
+    expect(answered).toHaveLength(1);
+  });
+
   it('hands over what was said when the rule is switched off meanwhile', async () => {
     const { game, seats, answered } = table();
     seats.ada.say({ type: 'action', text: 'I listen at the door.' });

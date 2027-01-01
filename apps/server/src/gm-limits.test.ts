@@ -97,6 +97,53 @@ describe('the time limit of a GM turn', () => {
   });
 });
 
+/** A turn that asks Lira's player for two checks at once, as an AI does that calls both tools in one step. */
+function rolling() {
+  const results: string[] = [];
+  const gmTurn: GmTurn = async (game) => {
+    const check = (skill: 'stealth' | 'perception') => game.askAbilityCheck({ characterId: 'lira', skill, dc: 10, reason: skill }).then(() => results.push(skill), (error: Error) => results.push(error.message));
+    await Promise.all([check('stealth'), check('perception')]);
+    return told();
+  };
+  return { results, gmTurn };
+}
+
+describe('a GM turn that waits for a player to roll', () => {
+  it('does not run out of time meanwhile', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { results, gmTurn } = rolling();
+    const { game, seats } = table({ gmTurnLimit: 60, rollTimeoutSeconds: 120 }, gmTurn);
+    seats.bora.say({ type: 'action', text: 'I sneak in.' });
+    await settled();
+    expect(game.rollRequest()).not.toBeNull();
+    vi.advanceTimersByTime(90_000);
+    await settled();
+    expect(seats.ada.last('error')).toBeUndefined();
+    for (let i = 0; i < 2; i++) {
+      seats.bora.say({ type: 'answer_roll', characterId: 'lira', accept: true });
+      await settled();
+    }
+    expect(results).toEqual(['stealth', 'perception']);
+    expect(seats.ada.last('gm_status')).toMatchObject({ busy: false });
+  });
+
+  it('asks for no roll any more once it is stopped', async () => {
+    const { results, gmTurn } = rolling();
+    const { game, seats } = table({ gmCancel: true }, gmTurn);
+    seats.bora.say({ type: 'action', text: 'I sneak in.' });
+    await settled();
+    seats.bora.say({ type: 'gm_stop' });
+    await settled();
+    expect(game.rollRequest()).toBeNull();
+    expect(results).toHaveLength(2);
+    expect(game.log.latest(1000).some((event) => event.type === 'ability_check')).toBe(false);
+    // The next turn may ask again.
+    seats.bora.say({ type: 'action', text: 'Once more.' });
+    await settled();
+    expect(game.rollRequest()).not.toBeNull();
+  });
+});
+
 describe('stopping a GM turn by hand', () => {
   it('is refused where the table does not allow it', async () => {
     const { turns, gmTurn } = slow();

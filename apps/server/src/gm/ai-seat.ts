@@ -90,7 +90,14 @@ export class AiSeat {
     const halt = new AbortController();
     this.halt = halt;
     const seconds = this.game.settingsView().current.gmTurnLimit;
-    const timer = seconds === null ? undefined : setTimeout(() => halt.abort(new TurnStopped(this.say.gmTooSlow(seconds))), seconds * 1000);
+    // The clock is the GM's: it stands still while the turn waits for a player to roll.
+    let left = seconds ?? 0;
+    const tick = (): void => {
+      if (this.game.rollRequest() === null) left -= 1;
+      if (left <= 0) halt.abort(new TurnStopped(this.say.gmTooSlow(seconds!)));
+      else clock = setTimeout(tick, 1000);
+    };
+    let clock = seconds === null ? undefined : setTimeout(tick, 1000);
     /** What the calls of a turn that never ends have cost: one that ends says so itself. */
     let spent = 0;
     let calls = 0;
@@ -124,6 +131,7 @@ export class AiSeat {
     } catch (error) {
       if (calls > 0 || error instanceof TurnStopped) this.game.countGmTurn(spent);
       if (error instanceof TurnStopped) {
+        this.game.dropAsked();
         this.logger.info({ turn, costUsd: spent }, 'GM turn stopped');
         this.broadcast({ type: 'error', code: 'gm-stopped', message: error.told });
         return;
@@ -135,7 +143,7 @@ export class AiSeat {
         message: this.say.gmFailed(gmTrouble(error, config.gm.provider).kind),
       });
     } finally {
-      clearTimeout(timer);
+      clearTimeout(clock);
       this.halt = undefined;
       this.setBusy(false, turn);
       if (this.queued) {

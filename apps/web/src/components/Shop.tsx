@@ -136,7 +136,7 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
               // A search shows what it found; otherwise the shelves are opened one by one.
               <details key={`${group}${search ? ':found' : ''}`} className="shop-shelf" open={search !== '' || shop.wares.length < MANY}>
                 <summary>
-                  <span lang="en">{GROUP_NAMES[group]}</span> <small>{shelf.length}</small>
+                  <span>{GROUP_NAMES[group]}</span> <small>{shelf.length}</small>
                 </summary>
                 <ul className="skills">{shelf.map(row)}</ul>
               </details>

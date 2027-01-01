@@ -4,6 +4,7 @@ import { PRACTICE_THEMES, type PracticeOptions, type PracticeSetup } from '@dnd/
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.ts';
 import { READY_HEROES, hero } from './heroes.ts';
+import { mixed } from './rules/duo.ts';
 import { PRACTICE_ID, Practice } from './practice.ts';
 import { Seat, ada, move, quiet } from './seats.ts';
 import { newParty, newPlayer } from './test-client.ts';
@@ -62,6 +63,12 @@ describe('practice fight', () => {
     const ends = seat.got.flatMap((message) => (message.type === 'event' && message.event.type === 'combat' ? message.event.events.filter(({ type }) => type === 'combat_end') : []));
     expect(ends).toHaveLength(1);
     expect(seat.got.some((message) => message.type === 'gm_status' || (message.type === 'event' && message.event.type === 'narration'))).toBe(false);
+  });
+
+  it('lists a character of several classes with each of them', async () => {
+    const character = mixed([['fighter', 5], ['wizard', 3]]);
+    const practice = new Practice({ logger: quiet, language: 'tr', charactersOf: async () => [{ uid: 'c1', character }] as never });
+    expect((await practice.options(ada)).characters).toEqual([expect.objectContaining({ level: 8, classLine: 'Fighter 5 / Wizard 3' })]);
   });
 
   it('refuses what only a Game Master could answer', async () => {

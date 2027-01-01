@@ -502,6 +502,8 @@ export class Game {
   private starting: { begun: Promise<void>; done: () => void; foes: FoeView[] } | null = null;
   /** The rolls the GM asked for wait for their players one after the other. */
   private asked: Promise<unknown> = Promise.resolve();
+  /** Counts the stopped turns: what one of them asked for and was still waiting its turn is not asked any more. */
+  private askedIn = 0;
   /**
    * Says whether a player is at the table to roll for a character. The hub
    * knows; until it says so nobody is, and every roll is made at once.
@@ -836,9 +838,23 @@ export class Game {
 
   /** Starts a roll the GM asked for once the ones asked before it are made. */
   private inTurn<T>(start: (resolve: (value: T) => void, fail: (error: unknown) => void) => void): Promise<T> {
-    const made = this.asked.then(() => new Promise<T>(start));
+    const round = this.askedIn;
+    const made = this.asked.then(() => {
+      if (round !== this.askedIn) throw new GameError('The turn that asked for this roll was stopped');
+      return new Promise<T>(start);
+    });
     this.asked = made.catch(() => undefined);
     return made;
+  }
+
+  /** The turn of the AI that asked for rolls was stopped: nobody would tell what comes of them, so they are not made any more. */
+  dropAsked(): void {
+    this.askedIn += 1;
+    const waiting = this.owed.filter(({ drop, request }) => drop && (request.kind === 'check' || request.kind === 'save'));
+    if (waiting.length === 0 || this.inCombat) return;
+    this.owed = this.owed.filter((owed) => !waiting.includes(owed));
+    this.emit('roll');
+    for (const { drop } of waiting) drop!(new GameError('The turn that asked for this roll was stopped'));
   }
 
   /** Whether somebody is there to answer for this creature: its player, or the Game Master for an enemy they play. */
@@ -1813,7 +1829,11 @@ export class Game {
       this.setEncounter(this.encounter);
     }
     const parts = [...items.map((item) => this.counted(item)), ...(gp !== 0 ? [coinsText(gp)] : [])];
-    const text = giver ? this.say.handedOver(giver.build.name, character.build.name, parts.join(', ')) : this.say.received(character.build.name, parts.join(', '));
+    const text = giver
+      ? this.say.handedOver(giver.build.name, character.build.name, parts.join(', '))
+      : gp < 0
+        ? this.say.paid(character.build.name, -gp, parts.slice(0, -1).join(', '))
+        : this.say.received(character.build.name, parts.join(', '));
     this.note(character, 'items', text, undefined, giver && 'hand');
     this.emit('party');
     return text;
